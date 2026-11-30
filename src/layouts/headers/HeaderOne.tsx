@@ -64,6 +64,10 @@ const HeaderOne = () => {
           right: 0,
           zIndex: 9999,
           width: "100%",
+          // globals.css pads <header> by env(safe-area-inset-top) (viewport-fit=cover). Fill that
+          // padding with the bar colour, otherwise on iPhone Safari (e.g. iPhone Duo) page content
+          // shows through the gap above the navbar once the address bar collapses on scroll.
+          background: "#161439",
         }}
       >
         {/* Main navigation header */}

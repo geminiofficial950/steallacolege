@@ -5515,8 +5515,8 @@ $banner-landscape: "(min-width: 640px) and (max-width: 991.98px) and (orientatio
     }
 
     .banner-video-zigzag__person {
-      width: 96px;
-      height: 96px;
+      width: 72px;
+      height: 72px;
     }
 
     // Two-column here like desktop, so bring back the desktop copy
@@ -5565,7 +5565,7 @@ $banner-landscape: "(min-width: 640px) and (max-width: 991.98px) and (orientatio
   }
 
   .banner-swiper .banner-video-card__frame {
-    height: 150px;
+    height: 130px;
   }
 
   /* Slide 5 — Google Program */
@@ -5620,5 +5620,22 @@ $banner-landscape: "(min-width: 640px) and (max-width: 991.98px) and (orientatio
         transform: translate(calc(-50% + 12px), 10px);
       }
     }
+  }
+}
+
+/* Tablets / iPhone Duo inner display (768–991px): the slider runs in laptop mode here
+   (previous/next banners peek in at the sides, see Banner.tsx) and every slide is locked to the
+   tallest one, so centre each banner vertically instead of leaving a gap underneath. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .banner-swiper .swiper-wrapper {
+    align-items: stretch !important;
+  }
+  .banner-swiper .swiper-slide {
+    align-items: center !important;
+    align-self: stretch;
+  }
+  // the ≤991px rules pin each banner to the top (align-self: flex-start)
+  .banner-swiper .swiper-slide > .banner-slide {
+    align-self: center !important;
   }
 }
