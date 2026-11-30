@@ -87,6 +87,25 @@ const Features = () => {
             margin-bottom: 4px;
           }
         }
+
+        /* Tablets / iPhone Duo: the 53% column squeezed the heading onto two lines and the
+           paragraph onto six — use the full width, heading on one line */
+        @media (min-width: 769px) and (max-width: 991.98px) {
+          .fullwidth-mobile {
+            width: 100% !important;
+            max-width: 100% !important;
+          }
+          .section__title .title {
+            font-size: 30px !important;
+            line-height: 1.25 !important;
+            white-space: nowrap;
+          }
+          .section__title p {
+            max-width: 640px;
+            margin-left: auto;
+            margin-right: auto;
+          }
+        }
       `}</style>
     </section>
   );

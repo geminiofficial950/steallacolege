@@ -64,9 +64,8 @@ const HeaderOne = () => {
           right: 0,
           zIndex: 9999,
           width: "100%",
-          // globals.css pads <header> by env(safe-area-inset-top) (viewport-fit=cover). Fill that
-          // padding with the bar colour, otherwise on iPhone Safari (e.g. iPhone Duo) page content
-          // shows through the gap above the navbar once the address bar collapses on scroll.
+          // Bar colour on the <header> itself, so any top padding (globals.css safe-area rules) is
+          // never see-through on iPhone Safari.
           background: "#161439",
         }}
       >

@@ -1218,4 +1218,33 @@ blockquote {
  .pagination__wrap ul li.previous, 
  .pagination__wrap ul li.next{
   display: none;
-} 
+}
+
+/* Tables inside blog articles (article HTML comes from the database) */
+.blog__details-content table {
+  width: 100%;
+  margin: 12px 0 22px;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+  & th,
+  & td {
+    padding: 10px 14px;
+    border: 1px solid #e2e1ef;
+    text-align: left;
+    vertical-align: top;
+  }
+  & thead th {
+    background: #f1f0fb;
+    color: var(--tg-heading-color);
+    font-weight: 600;
+  }
+  & tbody tr:nth-child(even) td {
+    background: #fbfbfe;
+  }
+  @media #{$xs} {
+    display: block;
+    overflow-x: auto;
+    font-size: 14px;
+  }
+}

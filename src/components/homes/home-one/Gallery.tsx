@@ -1115,14 +1115,15 @@ const Gallery = () => {
             padding: 20px 24px 28px;
           }
           .gallery__achievements h2 {
-            font-size: 32px;
-            margin-bottom: 20px;
+            font-size: 28px;
+            margin-bottom: 14px;
           }
+          /* awards a little smaller on the Duo (was 760px wide / 300px tall) */
           .gallery__ach-swiper {
-            max-width: 760px;
+            max-width: 620px;
           }
           .gallery__ach-slide {
-            height: 300px;
+            height: 220px;
           }
         }
 
