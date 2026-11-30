@@ -35,12 +35,12 @@ const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.stellacollege.edu.au";
 const isDev = process.env.NODE_ENV === "development";
 
-// viewport-fit=cover lets the page use the full screen on notched/foldable iPhones (e.g. iPhone Duo);
-// safe-area insets in globals.css keep content clear of the Dynamic Island and rounded corners
+// No viewport-fit=cover: with it, iPhone Safari reports a large safe-area-inset-top once its address
+// bar collapses on scroll, and the fixed navbar grew by that much (seen on iPhone Duo). Without it
+// Safari keeps its own top area and every env(safe-area-inset-*) in globals.css resolves to 0.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
   themeColor: "#16133a",
 };
 

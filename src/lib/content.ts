@@ -15,7 +15,9 @@ const hiddenFields = { _id: 0, updatedAt: 0 } as const;
 export const getBlogs = unstable_cache(
   async (): Promise<Blog[]> => {
     const db = await getDb();
-    return db.collection<Blog>("blogs").find({}, { projection: hiddenFields }).sort({ order: 1 }).toArray();
+    // Newest first: new posts are appended with the highest `order` (the `date` field is not
+    // reliable for sorting — several imported posts share a placeholder date)
+    return db.collection<Blog>("blogs").find({}, { projection: hiddenFields }).sort({ order: -1 }).toArray();
   },
   ["content:blogs"],
   { tags: ["blogs"], revalidate: CONTENT_REVALIDATE_SECONDS },
