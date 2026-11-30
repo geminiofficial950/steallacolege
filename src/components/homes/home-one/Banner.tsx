@@ -143,6 +143,13 @@ type BannerSlideTransform = {
 // into the left card, the right card grows into the centre.
 // Slides further away stay stacked (opaque) behind the cards, so only one card shows per side.
 // Mobile: no cards — next enters from the right, outgoing exits left, neighbours hidden.
+// Below this width the slider runs in "mobile" mode (one banner at a time). From 768px up —
+// tablets and the iPhone Duo's large inner display included — it uses the laptop-style layout
+// with the previous/next banners peeking in on the left and right.
+const BANNER_MOBILE_QUERY = "(max-width: 767.98px)";
+// Laptop/desktop: CSS lays every slide out at the Educate slide's height. On tablet widths
+// (768–991px) slides stack differently and some are taller, so lock to the tallest instead.
+const BANNER_TABLET_QUERY = "(min-width: 768px) and (max-width: 991.98px)";
 const PEEK_SCALE = 0.5;
 const PEEK_GAP = 2;
 const PEEK_OFFSET = 50 + PEEK_GAP + (PEEK_SCALE * 100) / 2;
@@ -1111,7 +1118,7 @@ const Banner: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 991.98px)");
+    const mq = window.matchMedia(BANNER_MOBILE_QUERY);
     const update = () => setIsMobile(mq.matches);
     update();
     mq.addEventListener("change", update);
@@ -1175,7 +1182,7 @@ const Banner: React.FC = () => {
 
     const mobile =
       typeof window !== "undefined" &&
-      window.matchMedia("(max-width: 991.98px)").matches;
+      window.matchMedia(BANNER_MOBILE_QUERY).matches;
 
     if (mobile) {
       swiper.params.autoHeight = true;
@@ -1231,7 +1238,15 @@ const Banner: React.FC = () => {
     ) as HTMLElement | null;
     const measureEl = firstBanner || firstSlide;
     // offsetHeight ignores transforms — the reference slide may be scaled down while peeking
-    const height = Math.ceil(measureEl.offsetHeight);
+    let height = Math.ceil(measureEl.offsetHeight);
+    if (window.matchMedia(BANNER_TABLET_QUERY).matches) {
+      swiper.slides.forEach((slide) => {
+        const banner = (slide as HTMLElement).querySelector(
+          ".banner-slide",
+        ) as HTMLElement | null;
+        if (banner) height = Math.max(height, Math.ceil(banner.offsetHeight));
+      });
+    }
     if (height <= 0) return;
 
     swiper.el.style.height = `${height}px`;
@@ -1258,7 +1273,8 @@ const Banner: React.FC = () => {
   }, [syncSlideSize]);
 
   useEffect(() => {
-    if (!isMobile) return;
+    // Mobile and tablet (tallest-slide lock) both depend on image heights, so re-measure on load
+    if (!isMobile && !window.matchMedia(BANNER_TABLET_QUERY).matches) return;
 
     const onLoad = () => {
       const swiperEl = document.querySelector(".banner-swiper") as

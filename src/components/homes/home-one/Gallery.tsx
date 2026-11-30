@@ -1,5 +1,9 @@
 "use client"
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Swiper, SwiperSlide } from "swiper/react";
+import type { Swiper as SwiperType } from "swiper";
+import { Autoplay, Pagination } from "swiper/modules";
 
 // Stella College photos from public/galleryImage (file names contain spaces, so encode them).
 // Served through Next's image optimiser (768px WebP/AVIF) instead of the raw ~350KB JPEG.
@@ -150,7 +154,32 @@ const taglineChars = (word: string, start: number) =>
 
 // One tile's photo/video plus a shimmer skeleton that stays until the media has loaded,
 // then fades out while the media fades in (styles: .gallery__skeleton / .gallery__fade)
-const GalleryMediaView = ({ media, visible }: { media: GalleryMedia; visible: boolean }) => {
+// Props that make an award image open the zoom view on click / tap / Enter / Space
+const zoomableAward = (award: AwardImage, onZoom?: (award: AwardImage) => void) =>
+  onZoom
+    ? {
+        role: "button" as const,
+        tabIndex: 0,
+        "aria-label": `Zoom: ${award.alt}`,
+        onClick: () => onZoom(award),
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onZoom(award);
+          }
+        },
+      }
+    : {};
+
+const GalleryMediaView = ({
+  media,
+  visible,
+  onZoom,
+}: {
+  media: GalleryMedia;
+  visible: boolean;
+  onZoom?: (award: AwardImage) => void;
+}) => {
   const [loaded, setLoaded] = useState(false);
   const mainRef = useRef<HTMLImageElement>(null);
   const markLoaded = () => setLoaded(true);
@@ -167,25 +196,30 @@ const GalleryMediaView = ({ media, visible }: { media: GalleryMedia; visible: bo
     const side = (items: AwardImage[], key: string) => (
       <div className={`gallery__awardset-side gallery__awardset-side--${key}`}>
         {items.map((award) => (
-          <img key={award.src} src={award.src} alt={award.alt} width={award.width} height={award.height} loading="lazy" />
+          <img key={award.src} src={award.src} alt={award.alt} width={award.width} height={award.height} loading="lazy" {...zoomableAward(award, onZoom)} />
         ))}
       </div>
     );
     content = (
-      <div className={`gallery__awardset${fade}`}>
-        {side(media.left, "left")}
-        <img
-          ref={mainRef}
-          className="gallery__awardset-main"
-          src={media.main.src}
-          alt={media.main.alt}
-          width={media.main.width}
-          height={media.main.height}
-          loading="lazy"
-          onLoad={markLoaded}
-        />
-        {side(media.right, "right")}
-      </div>
+      <>
+        {/* label above the awards so visitors know what they are looking at */}
+        <span className="gallery__awardset-title">Our Achievements</span>
+        <div className={`gallery__awardset${fade}`}>
+          {side(media.left, "left")}
+          <img
+            ref={mainRef}
+            className="gallery__awardset-main"
+            src={media.main.src}
+            alt={media.main.alt}
+            width={media.main.width}
+            height={media.main.height}
+            loading="lazy"
+            onLoad={markLoaded}
+            {...zoomableAward(media.main, onZoom)}
+          />
+          {side(media.right, "right")}
+        </div>
+      </>
     );
   } else if (media.type === "video") {
     // Videos only load once the gallery is on screen; until then the light poster frame shows
@@ -228,6 +262,28 @@ const Gallery = () => {
   const [isMobile, setIsMobile] = useState(false);
   // phones: the drifting strip pauses while a finger is on it, and carries on when it lifts
   const [held, setHeld] = useState(false);
+  // award shown large in the zoom view (tap / click an award); null = closed
+  const [zoomedAward, setZoomedAward] = useState<AwardImage | null>(null);
+  const zoomCloseRef = useRef<HTMLButtonElement>(null);
+
+
+  // Zoom view: Esc closes, the page behind doesn't scroll, focus moves to Close and returns afterwards
+  useEffect(() => {
+    if (!zoomedAward) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    zoomCloseRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomedAward(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      previouslyFocused?.focus?.();
+    };
+  }, [zoomedAward]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -290,7 +346,7 @@ const Gallery = () => {
                   className={`gallery__card gallery__card--landscape${row.landscape.type === "awardSet" ? " gallery__card--bare" : ""}${row.mobileOnly ? " gallery__card--mobile-only" : ""}`}
                   style={tileMotion()}
                 >
-                  <GalleryMediaView media={row.landscape} visible={visible && (isMobile || !(clone || row.mobileOnly))} />
+                  <GalleryMediaView media={row.landscape} visible={visible && (isMobile || !(clone || row.mobileOnly))} onZoom={setZoomedAward} />
                 </div>
               ) : (
                 <div key={r} className="gallery__row">
@@ -326,13 +382,30 @@ const Gallery = () => {
     >
       <section className="gallery__achievements" aria-labelledby="gallery-achievements-title">
         <h2 id="gallery-achievements-title">Our Achievements</h2>
-        <ul>
+        {/* Awards slide left on their own; holding a finger on them pauses, lifting it carries on */}
+        <Swiper
+          className="gallery__ach-swiper"
+          modules={[Autoplay, Pagination]}
+          slidesPerView={1}
+          spaceBetween={16}
+          // iPhone Duo / tablet landscape (≥768px): two awards side by side
+          breakpoints={{ 768: { slidesPerView: 2, spaceBetween: 24 } }}
+          loop
+          speed={700}
+          autoplay={{ delay: 2600, disableOnInteraction: false }}
+          pagination={{ clickable: true }}
+          // press-and-hold pauses (finger or mouse); release resumes
+          onTouchStart={(swiper: SwiperType) => swiper.autoplay?.stop()}
+          onTouchEnd={(swiper: SwiperType) => swiper.autoplay?.start()}
+        >
           {[AWARDS.main, ...AWARDS.right, AWARDS.left[1], AWARDS.left[0]].map((award) => (
-            <li key={award.src}>
-              <img src={award.src} alt={award.alt} width={award.width} height={award.height} loading="lazy" />
-            </li>
+            <SwiperSlide key={award.src}>
+              <div className="gallery__ach-slide">
+                <img src={award.src} alt={award.alt} width={award.width} height={award.height} loading="lazy" />
+              </div>
+            </SwiperSlide>
           ))}
-        </ul>
+        </Swiper>
       </section>
 
       <div className="container-fluid">
@@ -383,6 +456,37 @@ const Gallery = () => {
 
       {/* global: card markup is rendered from renderGroups(), which styled-jsx scoping does not reach;
           every selector is gallery__-prefixed so nothing leaks */}
+      {zoomedAward &&
+        createPortal(
+          <div
+            className="gallery__zoom"
+            role="dialog"
+            aria-modal="true"
+            aria-label={zoomedAward.alt}
+            onClick={() => setZoomedAward(null)}
+          >
+            <button
+              ref={zoomCloseRef}
+              type="button"
+              className="gallery__zoom-close"
+              aria-label="Close"
+              onClick={() => setZoomedAward(null)}
+            >
+              ×
+            </button>
+            <figure className="gallery__zoom-figure" onClick={(e) => e.stopPropagation()}>
+              <img
+                src={zoomedAward.src}
+                alt={zoomedAward.alt}
+                width={zoomedAward.width}
+                height={zoomedAward.height}
+              />
+              <figcaption>{zoomedAward.alt}</figcaption>
+            </figure>
+          </div>,
+          document.body,
+        )}
+
       <style jsx global>{`
         .gallery__area {
           /* sits close under the banner */
@@ -530,7 +634,7 @@ const Gallery = () => {
         }
         .gallery__card .gallery__awardset {
           position: absolute;
-          inset: 0;
+          inset: max(20px, calc(38 * var(--u))) 0 0;
           display: grid;
           grid-template-columns: 1fr calc(200 * var(--u)) 1fr;
           align-items: center;
@@ -588,6 +692,108 @@ const Gallery = () => {
           position: relative;
           z-index: 2;
           transform: scale(1.18);
+        }
+        /* "Our Achievements" label at the top of the award group; the awards move down to make room
+           (above the card it would be hidden under the partner-logo strip) */
+        .gallery__awardset-title {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          text-align: center;
+          font-size: max(13px, calc(24 * var(--u)));
+          font-weight: 700;
+          line-height: 1.2;
+          color: var(--tg-heading-color, #161439);
+          pointer-events: none;
+        }
+        .gallery__awardset img[role="button"],
+        .gallery__achievements img[role="button"] {
+          cursor: zoom-in;
+        }
+        .gallery__awardset img[role="button"]:focus-visible,
+        .gallery__achievements img[role="button"]:focus-visible {
+          outline: 2px solid #5751e1;
+          outline-offset: 3px;
+          border-radius: 4px;
+        }
+        /* Zoom view: dimmed backdrop, the award large and sharp in the middle */
+        .gallery__zoom {
+          position: fixed;
+          inset: 0;
+          z-index: 100000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+          background: rgba(14, 12, 40, 0.82);
+          backdrop-filter: blur(6px);
+          -webkit-backdrop-filter: blur(6px);
+          cursor: zoom-out;
+          animation: galleryZoomFade 0.25s ease both;
+        }
+        .gallery__zoom-figure {
+          margin: 0;
+          max-width: min(92vw, 1100px);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+          cursor: default;
+          animation: galleryZoomIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .gallery__zoom-figure img {
+          display: block;
+          width: auto;
+          height: auto;
+          max-width: 100%;
+          max-height: 78vh;
+          max-height: 78dvh;
+          object-fit: contain;
+          border-radius: 8px;
+          background: #fff;
+          padding: clamp(8px, 2vw, 20px);
+          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+        .gallery__zoom-figure figcaption {
+          max-width: 60ch;
+          color: #fff;
+          font-size: 14px;
+          line-height: 1.45;
+          text-align: center;
+        }
+        .gallery__zoom-close {
+          position: absolute;
+          top: max(14px, env(safe-area-inset-top));
+          right: 16px;
+          width: 44px;
+          height: 44px;
+          border: 0;
+          border-radius: 50%;
+          background: #fff;
+          color: #161439;
+          font-size: 28px;
+          line-height: 1;
+          cursor: pointer;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+        }
+        .gallery__zoom-close:focus-visible {
+          outline: 3px solid #ffc224;
+          outline-offset: 2px;
+        }
+        @keyframes galleryZoomFade {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        @keyframes galleryZoomIn {
+          from { opacity: 0; transform: scale(0.82); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .gallery__zoom,
+          .gallery__zoom-figure {
+            animation: none;
+          }
         }
         .gallery__card .gallery__fade {
           opacity: 0;
@@ -844,10 +1050,9 @@ const Gallery = () => {
           display: none;
         }
 
-        @media (max-width: 767px) {
-          .gallery__card--mobile-only {
-            display: block;
-          }
+        /* "Our Achievements" as its own block (heading + award grid) on phones AND tablets / iPhone Duo;
+           the awards then leave the photo collage so they don't show twice */
+        @media (max-width: 991.98px) {
           .gallery__set .gallery__card--bare {
             display: none;
           }
@@ -860,54 +1065,70 @@ const Gallery = () => {
             margin: 0 0 16px;
             font-size: 28px;
           }
-          /* Layout from the sketch: certificate big at top left with the glass award under it (nudged
-             right); on the right the small golf trophy sits on top of the tall medal, which runs down
-             past the certificate. li order: certificate, golf, glass, medal */
-          .gallery__achievements ul {
-            display: grid;
-            grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
-            grid-template-areas:
-              "cert golf"
-              "cert medal"
-              "glass medal";
-            grid-template-rows: auto 1fr auto;
-            align-items: start;
-            gap: 8px 12px;
-            max-width: 360px;
+          /* carousel: one award at a time, big but not oversized */
+          .gallery__ach-swiper {
+            max-width: 420px;
             margin: 0 auto;
-            padding: 0;
-            list-style: none;
+            padding-bottom: 28px;
           }
-          .gallery__achievements img {
-            display: block;
-            height: auto;
-            margin: 0 auto;
-          }
-          .gallery__achievements li:nth-child(1) {
-            grid-area: cert;
-          }
-          .gallery__achievements li:nth-child(1) img {
+          .gallery__ach-slide {
+            display: flex;
+            align-items: center;
+            justify-content: center;
             width: 100%;
+            height: 240px;
+            padding: 8px;
+            border: 0;
+            background: transparent;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
           }
-          .gallery__achievements li:nth-child(2) {
-            grid-area: golf;
-            align-self: end;
+          .gallery__ach-slide img {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 6px 12px rgba(22, 19, 58, 0.16));
           }
-          .gallery__achievements li:nth-child(2) img {
-            width: 44%;
+          .gallery__ach-swiper .swiper-pagination {
+            bottom: 4px;
           }
-          .gallery__achievements li:nth-child(3) {
-            grid-area: glass;
+          .gallery__ach-swiper .swiper-pagination-bullet {
+            width: 8px;
+            height: 8px;
+            background: #c9c7e6;
+            opacity: 1;
           }
-          .gallery__achievements li:nth-child(3) img {
-            width: 50%;
-            transform: translateX(14%);
+          .gallery__ach-swiper .swiper-pagination-bullet-active {
+            width: 22px;
+            border-radius: 999px;
+            background: #5751e1;
           }
-          .gallery__achievements li:nth-child(4) {
-            grid-area: medal;
+        }
+        /* Tablets / iPhone Duo: wider screen than a phone, so a little more room for the awards */
+        @media (min-width: 768px) and (max-width: 991.98px) {
+          .gallery__achievements {
+            padding: 20px 24px 28px;
           }
-          .gallery__achievements li:nth-child(4) img {
-            width: 92%;
+          .gallery__achievements h2 {
+            font-size: 32px;
+            margin-bottom: 20px;
+          }
+          .gallery__ach-swiper {
+            max-width: 760px;
+          }
+          .gallery__ach-slide {
+            height: 300px;
+          }
+        }
+
+        @media (max-width: 767px) {
+          .gallery__card--mobile-only {
+            display: block;
           }
           .gallery__area {
             padding: 12px 0 8px;
