@@ -1,0 +1,231 @@
+"use client";
+// Christmas atmosphere for the homepage (CHRISTMAS=true in .env, see src/config/seasonal.ts),
+// rendered with three.js on the GPU in one transparent, full-screen canvas:
+//
+//  1. Snow with real depth: ~700 soft flakes spread through 3D space. Far flakes are tiny, faint and
+//     slow; near flakes are large, out of focus (bokeh) and pass quickly — the parallax is what makes
+//     it read as snow rather than stars. Flakes drift on gentle air currents, not straight down.
+//     A soft blue-grey rim keeps them visible on the white sections; on navy/violet they glow white.
+//  2. Smoke / winter mist: domain-warped fractal noise drifting slowly across the lower part of the
+//     screen, tinted with the brand violet so it reads on white and glows softly on dark sections.
+//
+// All motion is computed in shaders from one time uniform — no per-flake JavaScript each frame.
+// The canvas ignores the pointer, sits under the navbar, pixel ratio is capped, rendering pauses with
+// the tab (requestAnimationFrame), and nothing renders for visitors who ask for reduced motion.
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+
+const SNOW_VERTEX = /* glsl */ `
+  uniform float uTime;
+  uniform float uScale;      // pixels per world unit at distance 1
+  uniform vec3 uBox;         // spawn volume size (x, y, z), wrapped around the camera's view
+  attribute float aSize;
+  attribute float aSpeed;
+  attribute float aPhase;
+  varying float vAlpha;
+  varying float vSoft;
+
+  void main() {
+    vec3 p = position;
+    // fall + wrap vertically
+    p.y = mod(p.y - uTime * aSpeed, uBox.y) - uBox.y * 0.5;
+    // air currents: a slow common breeze plus each flake's own sway
+    float breeze = sin(uTime * 0.11) * 0.6 + sin(uTime * 0.043 + 1.3) * 0.35;
+    p.x += sin(uTime * 0.6 * aSpeed + aPhase) * 0.35 + breeze * aSpeed * 0.9;
+    p.x = mod(p.x + uBox.x * 0.5 + uTime * 0.08, uBox.x) - uBox.x * 0.5;
+    p.z += cos(uTime * 0.4 * aSpeed + aPhase * 1.7) * 0.25;
+
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    float dist = -mv.z;
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = aSize * uScale / dist;
+
+    float depth = smoothstep(3.5, 22.0, dist);  // 0 = near, 1 = far
+    vAlpha = mix(0.9, 0.75, depth);
+    vSoft = 1.0 - depth;                         // near flakes are out of focus
+  }
+`;
+
+const SNOW_FRAGMENT = /* glsl */ `
+  varying float vAlpha;
+  varying float vSoft;
+
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    if (d > 0.5) discard;
+    // one soft, solid flake (gaussian falloff, no rim/outline): crisp-ish far away, a wide soft
+    // bokeh blob up close
+    float k = mix(26.0, 9.0, vSoft);
+    float a = exp(-d * d * k) * (1.0 - smoothstep(0.42, 0.5, d));
+    // cool off-white, slightly brighter in the middle: visible on white sections, white on dark ones
+    vec3 col = mix(vec3(0.82, 0.85, 0.95), vec3(1.0), exp(-d * d * 40.0) * 0.6);
+    gl_FragColor = vec4(col, a * vAlpha);
+  }
+`;
+
+const MIST_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0); // full-screen quad, ignores the camera
+  }
+`;
+
+const MIST_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uAspect;
+  varying vec2 vUv;
+
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.0; a *= 0.5; }
+    return v;
+  }
+
+  void main() {
+    vec2 p = vec2(vUv.x * uAspect, vUv.y) * 1.6;
+    float t = uTime * 0.035;
+    // domain warping: noise displaced by noise -> curling, smoke-like wisps
+    vec2 warp = vec2(fbm(p + vec2(t, 0.0)), fbm(p + vec2(5.2, 1.3) - vec2(t * 0.7, t * 0.3)));
+    float smoke = fbm(p + 1.6 * warp + vec2(t * 1.4, -t * 0.2));
+    smoke = smoothstep(0.32, 0.8, smoke);
+
+    // lives in the lower part of the screen, thinning out upwards
+    float band = 1.0 - smoothstep(0.0, 0.5, vUv.y);
+    float alpha = smoke * band * 0.45; // light enough that text under it stays crisp
+
+    // soft white with a brand-violet (#5751E1) tint in the thinner wisps
+    vec3 violet = vec3(0.341, 0.318, 0.882);
+    // lavender in the body of the smoke (so it shows on white), whiter in the densest wisps
+    vec3 col = mix(mix(vec3(1.0), violet, 0.42), mix(vec3(1.0), violet, 0.12), smoke);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+const ChristmasAtmosphere = () => {
+  const hostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: "low-power" });
+    } catch {
+      return; // no WebGL: simply no snow
+    }
+    renderer.setClearColor(0x000000, 0);
+    host.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 60);
+    camera.position.set(0, 0, 10);
+
+    // ---------- snow ----------
+    const small = window.innerWidth < 768;
+    const count = small ? 320 : 700;
+    const box = new THREE.Vector3(44, 26, 20); // x, y, z extent of the snow volume
+    const positions = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const speeds = new Float32Array(count);
+    const phases = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      // bias towards the back so most flakes are distant and only a few pass close by
+      const depth = Math.pow(Math.random(), 0.55);
+      positions[i * 3] = (Math.random() - 0.5) * box.x;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * box.y;
+      positions[i * 3 + 2] = 6 - depth * box.z; // z from +6 (3.5 units from the camera) to -14
+      sizes[i] = 0.12 + Math.random() * 0.14;
+      speeds[i] = 0.55 + Math.random() * 0.55;
+      phases[i] = Math.random() * Math.PI * 2;
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    snowGeo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+    snowGeo.setAttribute("aSpeed", new THREE.BufferAttribute(speeds, 1));
+    snowGeo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+    const snowMat = new THREE.ShaderMaterial({
+      vertexShader: SNOW_VERTEX,
+      fragmentShader: SNOW_FRAGMENT,
+      uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uBox: { value: box } },
+      transparent: true,
+      depthWrite: false,
+    });
+    const snow = new THREE.Points(snowGeo, snowMat);
+    snow.frustumCulled = false; // positions move in the shader
+    snow.renderOrder = 1;
+    scene.add(snow);
+
+    // ---------- smoke / mist ----------
+    const mistGeo = new THREE.PlaneGeometry(2, 2);
+    const mistMat = new THREE.ShaderMaterial({
+      vertexShader: MIST_VERTEX,
+      fragmentShader: MIST_FRAGMENT,
+      uniforms: { uTime: { value: 0 }, uAspect: { value: 1 } },
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+    });
+    const mist = new THREE.Mesh(mistGeo, mistMat);
+    mist.frustumCulled = false;
+    mist.renderOrder = 0; // behind the snow
+    scene.add(mist);
+
+    const resize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      // pixels per world unit at distance 1, in device pixels (gl_PointSize is in device pixels)
+      snowMat.uniforms.uScale.value = (h * dpr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      mistMat.uniforms.uAspect.value = w / h;
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const timer = new THREE.Timer();
+    timer.connect(document); // keeps the time step sane after the tab was hidden
+    renderer.setAnimationLoop(() => {
+      timer.update();
+      const t = timer.getElapsed();
+      snowMat.uniforms.uTime.value = t;
+      mistMat.uniforms.uTime.value = t;
+      renderer.render(scene, camera);
+    });
+
+    return () => {
+      renderer.setAnimationLoop(null);
+      window.removeEventListener("resize", resize);
+      timer.dispose();
+      snowGeo.dispose();
+      snowMat.dispose();
+      mistGeo.dispose();
+      mistMat.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, []);
+
+  return (
+    <div
+      ref={hostRef}
+      aria-hidden="true"
+      className="xmas-atmosphere"
+      style={{ position: "fixed", inset: 0, zIndex: 9990, pointerEvents: "none" }}
+    >
+      <style>{`.xmas-atmosphere canvas { display: block; width: 100%; height: 100%; }`}</style>
+    </div>
+  );
+};
+
+export default ChristmasAtmosphere;

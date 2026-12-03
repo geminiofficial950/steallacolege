@@ -2,8 +2,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import NavMenu from "./menu/NavMenu";
+import menu_data from "@/data/home-data/MenuData";
 import React, { useState, useEffect, useRef } from "react";
 import MobileSidebar from "./menu/MobileSidebar";
+import ChristmasLayer from "@/components/seasonal/ChristmasLayer";
 import dynamic from "next/dynamic";
 import logo from "@/assets/img/logo/23.png";
 import { FiMail, FiPhone } from "react-icons/fi";
@@ -11,7 +13,9 @@ import StudentSupportForm from "./StudentSupportForm";
 
 const CustomSelect = dynamic(() => import("@/ui/CustomSelect"), { ssr: false });
 
-const HeaderOne = () => {
+// christmas: set by the page from CHRISTMAS in .env (src/config/seasonal.ts) — that value is
+// server-only, so it comes in as a prop instead of being read here
+const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
   const [supportFormOpen, setSupportFormOpen] = useState(false);
   const [selectedOption, setSelectedOption] = React.useState(null);
   const [supportOpen, setSupportOpen] = useState(false);
@@ -49,6 +53,24 @@ const HeaderOne = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [searchOpen]);
 
+  // Once the page is scrolled, the centred logo (desktop ≥1400px) collapses to just the shield,
+  // which drops into a V-shaped tab under the bar. The bar itself never changes height.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // re-check once scrolling has settled (and after back/forward cache restores), so the logo
+    // always ends in the right state even if a scroll event was missed
+    window.addEventListener("scrollend", onScroll);
+    window.addEventListener("pageshow", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scrollend", onScroll);
+      window.removeEventListener("pageshow", onScroll);
+    };
+  }, []);
+
   useEffect(() => {
     const handler = () => setSupportOpen(true);
     window.addEventListener("open-support-form", handler);
@@ -57,6 +79,7 @@ const HeaderOne = () => {
   return (
     <>
       <header
+        className={`header-one${scrolled ? " is-scrolled" : ""}`}
         style={{
           position: "fixed",
           top: 0,
@@ -72,8 +95,12 @@ const HeaderOne = () => {
         {/* Main navigation header */}
         <div
           id="sticky-header"
-          className="tg-header__area header-one-bar"
+          className={`tg-header__area header-one-bar${christmas ? " has-xmas-trees" : ""}`}
         >
+          {/* Santa's sleigh running across the bar, under the menu text */}
+          {christmas && <ChristmasLayer part="sleigh" />}
+          {/* small Christmas trees at the far left and right of the bar (≥1400px) */}
+          {christmas && <ChristmasLayer part="navTrees" />}
           <div
             className="custom-container"
             style={{ paddingRight: 0, paddingLeft: 0, maxWidth: "100%" }}
@@ -85,7 +112,7 @@ const HeaderOne = () => {
                     className="tgmenu__nav header-one-nav"
                   >
                     <div className="logo header-one-logo">
-                      <Link href="/">
+                      <Link href="/" className="header-one-logo__link">
                         <Image
                           src={logo}
                           width={220}
@@ -96,16 +123,40 @@ const HeaderOne = () => {
                           quality={75}
                           alt="Stella College logo"
                         />
+                        {/* Shield-only copy (≥1400px): cropped once with overflow:hidden, then only
+                            moved/scaled/faded on scroll — GPU-only, so the swap doesn't stutter */}
+                        <span className="header-one-logo__shield" aria-hidden="true">
+                          <span className="header-one-logo__shield-crop">
+                            <Image
+                              src={logo}
+                              width={220}
+                              height={100}
+                              className="header-one-logo__shield-img"
+                              sizes="400px"
+                              quality={75}
+                              alt=""
+                            />
+                          </span>
+                        </span>
                       </Link>
                     </div>
 
-                    {/* CENTER: Navigation Menu - desktop only */}
-                    <div className="tgmenu__navbar-wrap tgmenu__main-menu header-one-nav-center d-none d-xl-flex">
-                      <NavMenu />
+                    {/* Navigation menu in two halves (desktop only). From 1400px the logo sits
+                        between them, centred; 1200–1399px keeps logo left / menu centre */}
+                    <div className="tgmenu__navbar-wrap tgmenu__main-menu header-one-nav-left d-none d-xl-flex">
+                      <NavMenu items={menu_data.slice(0, 3)} />
+                    </div>
+                    <div className="tgmenu__navbar-wrap tgmenu__main-menu header-one-nav-right d-none d-xl-flex">
+                      <NavMenu items={menu_data.slice(3)} />
                     </div>
 
                     {/* RIGHT: Contact + Search + Actions - desktop only */}
                     <div className="header-one-actions d-none d-lg-flex">
+                      {/* email, call, search: grouped so that from 1400px they move to the
+                          far left of the bar (the login button stays on the right) */}
+                      <div className="header-one-contact">
+                      {/* stop / play the Christmas effects */}
+                      {christmas && <ChristmasLayer part="toggle" />}
                       <a
                         href="mailto:info@stellacollege.edu.au"
                         className="header-one-actions__btn"
@@ -149,6 +200,7 @@ const HeaderOne = () => {
                             />
                           </div>
                         )}
+                      </div>
                       </div>
 
                       {/* Action buttons */}
@@ -218,6 +270,8 @@ const HeaderOne = () => {
 
                     {/* Mobile elements - show only on mobile */}
                     <div className="header-one-mobile-actions d-lg-none">
+                      {/* stop / play the Christmas effects, next to the email icon */}
+                      {christmas && <ChristmasLayer part="toggle" />}
                       <a
                         href="mailto:info@stellacollege.edu.au"
                         className="header-one-actions__btn"
@@ -232,9 +286,12 @@ const HeaderOne = () => {
                       >
                         <FiPhone aria-hidden="true" />
                       </a>
-                      <div
+                      <button
+                        type="button"
                         onClick={() => setIsActive((prev) => !prev)}
                         className="mobile-nav-toggler"
+                        aria-label={isActive ? "Close menu" : "Open menu"}
+                        aria-expanded={isActive}
                       >
                         <i
                           className={
@@ -242,8 +299,9 @@ const HeaderOne = () => {
                               ? "tg-flaticon-close-1"
                               : "tg-flaticon-menu-1"
                           }
+                          aria-hidden="true"
                         ></i>
-                      </div>
+                      </button>
                     </div>
                   </nav>
                 </div>
@@ -251,6 +309,33 @@ const HeaderOne = () => {
             </div>
           </div>
         </div>
+        {/* V-shaped tab under the centre of the bar; holds the shield once scrolled (≥1400px).
+            Positioned below the bar, so the bar's height never changes */}
+        <span className="header-one-vtab" aria-hidden="true">
+          <svg viewBox="0 0 168 50" width="168" height="50" focusable="false">
+            <defs>
+              <linearGradient id="header-vtab-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#161439" />
+                <stop offset="100%" stopColor="#100e2c" />
+              </linearGradient>
+            </defs>
+            {/* concave fillets where it leaves the bar, then sides that bow out like the
+                bottom of the crest and meet in a softened point */}
+            <path
+              d="M0 0 C11 0 16 3 19 9 C27 27 48 40 79 48.4 Q84 49.8 89 48.4 C120 40 141 27 149 9 C152 3 157 0 168 0 Z"
+              fill="url(#header-vtab-fill)"
+            />
+            {/* thin gold line just inside the edge, echoing the crest's gold outline */}
+            <path
+              d="M24 9.5 C32 26 51 37 80 44.6 Q84 45.7 88 44.6 C117 37 136 26 144 9.5"
+              fill="none"
+              stroke="#c9a24a"
+              strokeOpacity="0.75"
+              strokeWidth="1.1"
+              strokeLinecap="round"
+            />
+          </svg>
+        </span>
       </header>
 
       {/* Spacer for fixed header — shorter on mobile (no top bar) */}

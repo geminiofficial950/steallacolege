@@ -7,7 +7,8 @@ import { ChevronDown } from "lucide-react"; // or use your own icon
 
 import icon_1 from "@/assets/img/others/mega_menu_img.jpg";
 
-const NavMenu = () => {
+// `items` lets the header render the menu in two halves around the centred logo
+const NavMenu = ({ items = menu_data }: { items?: typeof menu_data }) => {
   const pathname = usePathname();
 
   const isActive = (href: string) => pathname === href;
@@ -25,7 +26,7 @@ const NavMenu = () => {
 
   return (
     <ul className="navigation">
-      {menu_data.map((menu) => {
+      {items.map((menu) => {
         const subMenuLinks =
           menu.sub_menus?.map((sub_m) => sub_m.link).filter(Boolean) || [];
         const megaMenuLinks =
