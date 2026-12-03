@@ -633,6 +633,10 @@ const Gallery = () => {
           overflow: visible;
         }
         .gallery__card .gallery__awardset {
+          /* height of the award area: the 16:9 card (382 x 215 design px) minus the title above it.
+             Award sizes are set from this in --u units; percentage max-heights here did not resolve,
+             so the stacked left awards grew past the card and overlapped the photo below */
+          --award-h: calc(382 * 9 / 16 * var(--u) - max(20px, calc(38 * var(--u))));
           position: absolute;
           inset: max(20px, calc(38 * var(--u))) 0 0;
           display: grid;
@@ -664,14 +668,14 @@ const Gallery = () => {
         }
         /* two awards stacked on the left share its height; the single one on the right may use all of it */
         .gallery__card .gallery__awardset-side--left img {
-          max-height: calc(50% - 5 * var(--u));
+          max-height: calc((var(--award-h) - 10 * var(--u)) / 2);
         }
         .gallery__card .gallery__awardset-side--right img {
-          max-height: 100%;
+          max-height: var(--award-h);
         }
         .gallery__card .gallery__awardset img.gallery__awardset-main {
           width: 100%;
-          max-height: 100%;
+          max-height: var(--award-h);
           border-radius: max(2px, calc(2 * var(--u)));
           filter: drop-shadow(0 calc(4 * var(--u)) calc(10 * var(--u)) rgba(22, 19, 58, 0.16));
         }

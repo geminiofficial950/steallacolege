@@ -15,11 +15,17 @@ import FooterOne from "@/layouts/footers/FooterOne";
 import HeaderOne from "@/layouts/headers/HeaderOne";
 import Categories from "./Categories";
 import Reviews from "./Reviews";
+import { isChristmasOn } from "@/config/seasonal";
+import ChristmasLayer from "@/components/seasonal/ChristmasLayer";
 
 const HomeOne = () => {
+  // Christmas switch from .env (CHRISTMAS=true) — see src/config/seasonal.ts
+  const christmas = isChristmasOn();
+
   return (
     <>
-      <HeaderOne />
+      {/* Santa's sleigh runs across the navbar, behind the menu text (Lottie) */}
+      <HeaderOne christmas={christmas} />
       <main className="main-area fix home-one-compact">
         <Banner />
         <BrandOne compact />
@@ -41,6 +47,8 @@ const HomeOne = () => {
         {/* <Reviews /> */}
       </main>
       <FooterOne />
+      {/* snow + drifting mist (three.js) and the Christmas tree in the newsletter band (Lottie) */}
+      {christmas && <ChristmasLayer part="effects" />}
     </>
   );
 };

@@ -1315,6 +1315,7 @@
 
 /* HeaderOne — keep original mobile bar height; logo stays sharp in one row */
 .header-one-bar {
+  position: relative; // containing block for the Christmas sleigh lane (sits under .header-one-nav)
   background: #161439;
   padding: 12px 20px;
 
@@ -1334,10 +1335,19 @@
   min-height: 0;
   gap: 8px;
 
+  z-index: 1; // above the V tab, so the shield sits on top of it
+
+  // 1200–1399: logo | menu (two halves side by side) | actions — same look as before
   @media (min-width: 1200px) {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
     align-items: center;
+    column-gap: 0;
+  }
+
+  // 1400+: menu left half | logo (centred) | menu right half … actions
+  @media (min-width: 1400px) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 
   & .tgmenu__navbar-wrap > ul {
@@ -1349,33 +1359,151 @@
   & .tgmenu__navbar-wrap ul li a {
     padding: 10px 16px;
   }
+
+  // small laptops: tighter links so menu, logo and "Student Login" fit on one line
+  // (otherwise the button wraps and the bar grows to 86px)
+  @media (min-width: 1200px) and (max-width: 1399.98px) {
+    & .tgmenu__navbar-wrap > ul {
+      gap: 6px;
+    }
+    & .tgmenu__navbar-wrap ul li a {
+      padding: 10px 12px;
+    }
+  }
+
+  & .header-one-actions .login-btn > a {
+    white-space: nowrap;
+  }
 }
 
-.header-one-nav-center {
+.header-one-nav-left,
+.header-one-nav-right {
   flex-grow: 0;
 
   @media (min-width: 1200px) {
+    grid-row: 1;
+  }
+}
+
+.header-one-nav-left {
+  @media (min-width: 1200px) {
     grid-column: 2;
-    justify-self: center;
+  }
+  @media (min-width: 1400px) {
+    grid-column: 1;
+    justify-self: end;
+  }
+}
+
+.header-one-nav-right {
+  @media (min-width: 1200px) {
+    grid-column: 3;
+    justify-self: start;
+    margin-left: 6px; // same spacing as between items inside one half
+  }
+  @media (min-width: 1400px) {
+    margin-left: 0;
   }
 }
 
 .header-one-bar .header-one-logo {
   @media (min-width: 1200px) {
+    grid-row: 1;
     grid-column: 1;
     justify-self: start;
+  }
+  @media (min-width: 1400px) {
+    grid-column: 2;
+    justify-self: center;
+    max-width: none;
+    padding: 0 32px;
   }
 }
 
 .header-one-bar .header-one-actions {
   @media (min-width: 1200px) {
-    grid-column: 3;
+    grid-row: 1;
+    grid-column: 4;
     justify-self: end;
     margin-left: 0;
+  }
+  @media (min-width: 1400px) {
+    grid-column: 3; // shares the right cell with the right menu half, pinned to the far edge
+  }
+}
+
+// email / call / search group. Below 1400px it sits inside the actions, before the login button.
+// From 1400px the actions wrapper is dissolved (display: contents) so the group goes to the far left
+// of the bar and the login button stays at the far right.
+.header-one-contact {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (min-width: 1400px) {
+  .header-one-bar .header-one-actions {
+    display: contents !important; // beats .d-lg-flex
+  }
+
+  .header-one-bar .header-one-contact {
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .header-one-bar .header-one-actions .tgmenu__action {
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  // on the left edge the search panel opens to the right, so it stays on screen
+  .header-one-contact .header-one-search__panel {
+    right: auto;
+    left: 0;
+  }
+
+  // room for the Christmas trees at both ends of the bar (ChristmasNavTrees.tsx)
+  .header-one-bar.has-xmas-trees {
+    padding-left: 88px;
+    padding-right: 88px;
+  }
+}
+
+// V-shaped tab hanging under the centre of the bar. Only used with the centred logo (≥1400px),
+// and only visible once the page is scrolled; it sits below the bar, so the bar keeps its height.
+.header-one-vtab {
+  display: none;
+
+  @media (min-width: 1400px) {
+    display: block;
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    z-index: 0;
+    line-height: 0;
+    pointer-events: none;
+    // grows down out of the bar (scaleY from the top edge) rather than sliding in
+    opacity: 0;
+    transform: translateX(-50%) scaleY(0.35);
+    transform-origin: 50% 0;
+    transition: opacity 0.25s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    filter: drop-shadow(0 10px 14px rgba(10, 8, 30, 0.3));
+    will-change: transform, opacity; // own GPU layer: the shadow is drawn once, not every frame
+    margin-top: -1px; // overlap the bar by 1px so no hairline shows at the join
+
+    .header-one.is-scrolled & {
+      opacity: 1;
+      transform: translateX(-50%) scaleY(1);
+    }
   }
 }
 
 .header-one-logo {
+  // flex so the inline-flex link adds no text-baseline gap under the logo
+  display: flex;
+  align-items: center;
   flex: 0 0 auto;
   line-height: 0;
   max-width: 46%;
@@ -1404,6 +1532,87 @@
       max-height: 48px;
       max-width: 130px;
     }
+
+    // Centred logo (≥1400px): the full logo, a little larger (60px; the negative margins keep
+    // the bar at its old height). On scroll it fades out (fast) while the shield layer below
+    // takes over; scrolling back, it fades in once the shield has slid back into place.
+    @media (min-width: 1400px) {
+      max-height: 60px;
+      max-width: 240px;
+      margin: -4px 0;
+      transition: opacity 0.18s ease 0.3s;
+
+      .header-one.is-scrolled & {
+        opacity: 0;
+        transition: opacity 0.18s ease;
+      }
+    }
+  }
+
+  // Shield-only layer (≥1400px). Logo image is 400x207: shield = x 12–133, wordmark from x 154.
+  // This box covers exactly the shield of the full logo (left 3%, width 30.25% of the logo) and
+  // crops the image once with overflow:hidden. Scrolling only animates transform + opacity —
+  // composited on the GPU, no repaint per frame (animating clip-path here made the swap stutter).
+  &__link {
+    position: relative;
+  }
+
+  &__shield {
+    display: none;
+
+    @media (min-width: 1400px) {
+      display: block;
+      position: absolute;
+      top: -4px; // same box as the full logo image (which has -4px margins)
+      bottom: -4px;
+      left: 3%;
+      width: 30.25%;
+      pointer-events: none;
+      opacity: 0;
+      transform: none;
+      transform-origin: 50% 50%;
+      // no will-change here: it made Chrome keep a small, stale bitmap of the shield after it grew
+      // back to rest: slide home first, then hand over to the full logo
+      transition:
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0s linear 0.45s;
+
+      .header-one.is-scrolled & {
+        opacity: 1;
+        // shield centre is at 18.15% of the logo; the logo centre is 50% → 31.85% of the logo
+        // width = 105.3% of this box. Then down 18px and 1.6x: ~96px tall, into the V tab
+        transform: translate(105.3%, 18px) scale(1.6);
+        transition:
+          transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0s;
+      }
+    }
+  }
+
+  // the crop lives on an inner box, so things worn by the shield (the Christmas cap) can sit
+  // outside it while still moving and scaling with the shield
+  &__shield-crop {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  &__shield-img {
+    position: absolute;
+    top: 0;
+    left: -9.92%; // 12px of the 121px-wide shield box
+    width: 330.6% !important; // 400 / 121: the full image width, so only the shield shows
+    height: 100% !important;
+    max-width: none;
+    max-height: none;
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__img,
+    &__shield {
+      transition: none !important;
+    }
   }
 }
 
@@ -1411,17 +1620,54 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 4px;
   flex: 0 0 auto;
   margin-left: auto;
   min-width: 0;
 
+  // all three controls share one 40px round tap target, so they line up evenly
+  & .header-one-actions__btn {
+    font-size: 18px;
+  }
+
   & .mobile-nav-toggler {
-    display: block !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
     flex: 0 0 auto;
-    color: var(--tg-theme-primary);
-    font-size: 26px;
+    width: 40px;
+    height: 40px;
+    margin-left: 2px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    // white on the navy bar (the theme purple was hard to see)
+    color: var(--tg-common-color-white);
+    font-size: 20px;
     line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s ease, border-color 0.2s ease;
+
+    &:hover,
+    &[aria-expanded="true"] {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(201, 162, 74, 0.6);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tg-theme-secondary);
+      outline-offset: 2px;
+    }
+
+    & i {
+      line-height: 1;
+    }
+  }
+
+  @media (max-width: 359.98px) {
+    gap: 0;
   }
 }
 
