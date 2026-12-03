@@ -479,26 +479,49 @@ main.home-one-compact > div > section.faq__area:not(.gallery__area) {
     padding-bottom: 22px !important;
   }
   .newsletter__area .newsletter__content .title {
-    font-size: 22px;
+    font-size: 19px;
     line-height: 1.3;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     padding: 0 8px;
   }
-  /* same 12px between heading → input and input → button */
+  /* same 10px between heading → input and input → button */
   .newsletter__area .newsletter__form form {
-    gap: 12px;
+    gap: 10px;
   }
   .newsletter__area .newsletter__content .title br {
     display: none;
   }
   .newsletter__area .newsletter__form input {
-    height: 46px;
+    height: 40px;
+    font-size: 14px;
+    padding: 0 18px;
+  }
+  .newsletter__area .newsletter__form .btn {
+    padding: 9px 24px;
+    font-size: 14px;
+  }
+}
+/* Newsletter on tablets / iPhone Duo: a slightly smaller heading and form */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .newsletter__area .newsletter__content .title {
+    font-size: 28px;
+    margin-bottom: 18px;
+  }
+  .newsletter__area .newsletter__form input {
+    height: 50px;
     font-size: 15px;
     padding: 0 20px;
   }
   .newsletter__area .newsletter__form .btn {
-    padding: 11px 28px;
+    min-width: 170px;
+    padding: 14px 24px;
     font-size: 15px;
+  }
+}
+/* main.css fixes the placeholder at 16px; let it follow the input's size on phones and tablets */
+@media (max-width: 991.98px) {
+  .newsletter__area .newsletter__form input::placeholder {
+    font-size: inherit;
   }
 }
 /* Counter card on phones: even padding, two balanced columns split by a thin divider */
