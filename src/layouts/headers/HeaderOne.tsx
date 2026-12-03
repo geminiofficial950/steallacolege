@@ -268,8 +268,10 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
                       </div>
                     </div>
 
-                    {/* Mobile elements - show only on mobile */}
-                    <div className="header-one-mobile-actions d-lg-none">
+                    {/* Phones / tablets (<992px): icons on the left, logo centred, menu button on
+                        the right (grid in _header.scss). On tablets / iPhone Duo (768–991px) the
+                        two Christmas trees sit beside the icons and the menu button */}
+                    <div className="header-one-mobile-actions header-one-mobile-actions--left d-lg-none">
                       {/* stop / play the Christmas effects, next to the email icon */}
                       {christmas && <ChristmasLayer part="toggle" />}
                       <a
@@ -286,6 +288,10 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
                       >
                         <FiPhone aria-hidden="true" />
                       </a>
+                      {christmas && <ChristmasLayer part="tabletTree" side="left" />}
+                    </div>
+                    <div className="header-one-mobile-actions header-one-mobile-actions--right d-lg-none">
+                      {christmas && <ChristmasLayer part="tabletTree" side="right" />}
                       <button
                         type="button"
                         onClick={() => setIsActive((prev) => !prev)}

@@ -22,10 +22,13 @@ const SNOW_VERTEX = /* glsl */ `
   attribute float aSize;
   attribute float aSpeed;
   attribute float aPhase;
+  attribute vec3 aColor;     // flake colour: white, green, gold or red
   varying float vAlpha;
   varying float vSoft;
+  varying vec3 vColor;
 
   void main() {
+    vColor = aColor;
     vec3 p = position;
     // fall + wrap vertically
     p.y = mod(p.y - uTime * aSpeed, uBox.y) - uBox.y * 0.5;
@@ -49,6 +52,7 @@ const SNOW_VERTEX = /* glsl */ `
 const SNOW_FRAGMENT = /* glsl */ `
   varying float vAlpha;
   varying float vSoft;
+  varying vec3 vColor;
 
   void main() {
     float d = length(gl_PointCoord - 0.5);
@@ -57,8 +61,9 @@ const SNOW_FRAGMENT = /* glsl */ `
     // bokeh blob up close
     float k = mix(26.0, 9.0, vSoft);
     float a = exp(-d * d * k) * (1.0 - smoothstep(0.42, 0.5, d));
-    // cool off-white, slightly brighter in the middle: visible on white sections, white on dark ones
-    vec3 col = mix(vec3(0.82, 0.85, 0.95), vec3(1.0), exp(-d * d * 40.0) * 0.6);
+    // the flake's Christmas colour, with a small bright centre so it still reads as a snowflake;
+    // the coloured flakes keep the snowfall visible on the white sections too
+    vec3 col = mix(vColor, vec3(1.0), exp(-d * d * 40.0) * 0.35);
     gl_FragColor = vec4(col, a * vAlpha);
   }
 `;
@@ -136,6 +141,14 @@ const ChristmasAtmosphere = () => {
     const sizes = new Float32Array(count);
     const speeds = new Float32Array(count);
     const phases = new Float32Array(count);
+    const colors = new Float32Array(count * 3);
+    // Christmas mix: white, green, gold and red in equal shares
+    const PALETTE: [number, number, number][] = [
+      [0.84, 0.87, 0.96], // cool white
+      [0.13, 0.62, 0.36], // green
+      [0.96, 0.74, 0.17], // gold
+      [0.89, 0.22, 0.24], // red
+    ];
     for (let i = 0; i < count; i++) {
       // bias towards the back so most flakes are distant and only a few pass close by
       const depth = Math.pow(Math.random(), 0.55);
@@ -145,12 +158,15 @@ const ChristmasAtmosphere = () => {
       sizes[i] = 0.12 + Math.random() * 0.14;
       speeds[i] = 0.55 + Math.random() * 0.55;
       phases[i] = Math.random() * Math.PI * 2;
+      const c = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      colors.set(c, i * 3);
     }
     const snowGeo = new THREE.BufferGeometry();
     snowGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     snowGeo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
     snowGeo.setAttribute("aSpeed", new THREE.BufferAttribute(speeds, 1));
     snowGeo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+    snowGeo.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
     const snowMat = new THREE.ShaderMaterial({
       vertexShader: SNOW_VERTEX,
       fragmentShader: SNOW_FRAGMENT,
