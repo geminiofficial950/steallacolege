@@ -236,7 +236,7 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
                   letterSpacing: "0.3px",
                 }}
               >
-                📩 Contact Us
+                📩 Contact Me
               </button>
             </div>
 
@@ -261,6 +261,11 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
                   >
                     <i className="fab fa-linkedin-in"></i>
                   </Link>
+                </li>
+                <li>
+                  <a href="mailto:info@stellacollege.edu.au" aria-label="Email info@stellacollege.edu.au">
+                    <i className="fas fa-envelope" aria-hidden="true"></i>
+                  </a>
                 </li>
               </ul>
             </div>

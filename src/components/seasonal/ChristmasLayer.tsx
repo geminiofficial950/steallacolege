@@ -20,7 +20,7 @@ const ChristmasTabletTree = dynamic(() => import("./ChristmasTabletTree"), { ssr
 // part="tabletTree": one of the same two trees beside the icons (side="left") or the menu button
 //                    (side="right") on tablets / iPhone Duo (768–991px)
 // part="effects": snow + mist (fixed, full screen) and the tree (portalled into the newsletter band)
-// part="toggle": the stop/play button in the navbar, beside the email icon (desktop and mobile)
+// part="toggle": the floating stop/play button, just above the floating call button (bottom left)
 type Part = "sleigh" | "navTrees" | "tabletTree" | "toggle" | "effects";
 
 const ChristmasLayer = ({ part, side = "left" }: { part: Part; side?: "left" | "right" }) => {

@@ -2,7 +2,8 @@
 // Christmas atmosphere for the homepage (CHRISTMAS=true in .env, see src/config/seasonal.ts),
 // rendered with three.js on the GPU in one transparent, full-screen canvas:
 //
-//  1. Snow with real depth: ~700 soft flakes spread through 3D space. Far flakes are tiny, faint and
+//  1. Snow with real depth: ~700 six-armed snowflakes (❄, drawn in the fragment shader, each turning
+//     slowly) spread through 3D space. Far flakes are tiny, faint and
 //     slow; near flakes are large, out of focus (bokeh) and pass quickly — the parallax is what makes
 //     it read as snow rather than stars. Flakes drift on gentle air currents, not straight down.
 //     A soft blue-grey rim keeps them visible on the white sections; on navy/violet they glow white.
@@ -26,9 +27,12 @@ const SNOW_VERTEX = /* glsl */ `
   varying float vAlpha;
   varying float vSoft;
   varying vec3 vColor;
+  varying float vRot;        // flake rotation (radians): each flake turns slowly as it falls
+  varying float vPx;         // point size in pixels, for anti-aliasing the arms
 
   void main() {
     vColor = aColor;
+    vRot = aPhase + uTime * (aSpeed - 0.8) * 0.6;
     vec3 p = position;
     // fall + wrap vertically
     p.y = mod(p.y - uTime * aSpeed, uBox.y) - uBox.y * 0.5;
@@ -42,6 +46,7 @@ const SNOW_VERTEX = /* glsl */ `
     float dist = -mv.z;
     gl_Position = projectionMatrix * mv;
     gl_PointSize = aSize * uScale / dist;
+    vPx = gl_PointSize;
 
     float depth = smoothstep(3.5, 22.0, dist);  // 0 = near, 1 = far
     vAlpha = mix(0.9, 0.75, depth);
@@ -53,18 +58,42 @@ const SNOW_FRAGMENT = /* glsl */ `
   varying float vAlpha;
   varying float vSoft;
   varying vec3 vColor;
+  varying float vRot;
+  varying float vPx;
+
+  float seg(vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+  }
 
   void main() {
-    float d = length(gl_PointCoord - 0.5);
-    if (d > 0.5) discard;
-    // one soft, solid flake (gaussian falloff, no rim/outline): crisp-ish far away, a wide soft
-    // bokeh blob up close
-    float k = mix(26.0, 9.0, vSoft);
-    float a = exp(-d * d * k) * (1.0 - smoothstep(0.42, 0.5, d));
-    // the flake's Christmas colour, with a small bright centre so it still reads as a snowflake;
-    // the coloured flakes keep the snowfall visible on the white sections too
-    vec3 col = mix(vColor, vec3(1.0), exp(-d * d * 40.0) * 0.35);
-    gl_FragColor = vec4(col, a * vAlpha);
+    vec2 uv = gl_PointCoord - 0.5;
+    float c = cos(vRot), s = sin(vRot);
+    uv = mat2(c, -s, s, c) * uv;
+    float r = length(uv);
+    if (r > 0.5) discard;
+
+    // six-armed snowflake: fold the angle into one 60° sector, mirrored, then draw one arm with
+    // two pairs of side branches (the mirror gives both sides)
+    const float SECTOR = 1.0471976; // PI / 3
+    float ang = atan(uv.y, uv.x);
+    ang = abs(mod(ang + SECTOR * 0.5, SECTOR) - SECTOR * 0.5);
+    vec2 q = vec2(cos(ang), sin(ang)) * r;
+    float d = seg(q, vec2(0.0), vec2(0.44, 0.0));                       // main arm
+    d = min(d, seg(q, vec2(0.20, 0.0), vec2(0.27, 0.115)));            // inner branch
+    d = min(d, seg(q, vec2(0.31, 0.0), vec2(0.36, 0.08)));             // outer branch
+    d = min(d, r - 0.07);                                               // small centre
+
+    // line width and edge softness: crisp far away, softer (out of focus) up close
+    float w = mix(0.04, 0.055, vSoft);
+    float aa = 1.2 / max(vPx, 1.0) + vSoft * 0.03;
+    float a = 1.0 - smoothstep(w - aa, w + aa, d);
+    a += exp(-r * r * 30.0) * 0.18;                                     // faint glow round the flake
+
+    // the flake's Christmas colour with a whiter centre; the coloured flakes keep the snowfall
+    // visible on the white sections too
+    vec3 col = mix(vColor, vec3(1.0), exp(-r * r * 40.0) * 0.35);
+    gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * vAlpha);
   }
 `;
 
@@ -155,7 +184,7 @@ const ChristmasAtmosphere = () => {
       positions[i * 3] = (Math.random() - 0.5) * box.x;
       positions[i * 3 + 1] = (Math.random() - 0.5) * box.y;
       positions[i * 3 + 2] = 6 - depth * box.z; // z from +6 (3.5 units from the camera) to -14
-      sizes[i] = 0.12 + Math.random() * 0.14;
+      sizes[i] = 0.2 + Math.random() * 0.2; // big enough for the six arms to read
       speeds[i] = 0.55 + Math.random() * 0.55;
       phases[i] = Math.random() * Math.PI * 2;
       const c = PALETTE[Math.floor(Math.random() * PALETTE.length)];

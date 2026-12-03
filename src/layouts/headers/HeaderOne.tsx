@@ -79,7 +79,9 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
   return (
     <>
       <header
-        className={`header-one${scrolled ? " is-scrolled" : ""}`}
+        // While the mobile menu is open the bar shows the full logo again: the scrolled V tab +
+        // shield hang below the bar and would cover the top of the menu (its logo).
+        className={`header-one${scrolled && !isActive ? " is-scrolled" : ""}`}
         style={{
           position: "fixed",
           top: 0,
@@ -155,8 +157,6 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
                       {/* email, call, search: grouped so that from 1400px they move to the
                           far left of the bar (the login button stays on the right) */}
                       <div className="header-one-contact">
-                      {/* stop / play the Christmas effects */}
-                      {christmas && <ChristmasLayer part="toggle" />}
                       <a
                         href="mailto:info@stellacollege.edu.au"
                         className="header-one-actions__btn"
@@ -272,15 +272,7 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
                         the right (grid in _header.scss). On tablets / iPhone Duo (768–991px) the
                         two Christmas trees sit beside the icons and the menu button */}
                     <div className="header-one-mobile-actions header-one-mobile-actions--left d-lg-none">
-                      {/* stop / play the Christmas effects, next to the email icon */}
-                      {christmas && <ChristmasLayer part="toggle" />}
-                      <a
-                        href="mailto:info@stellacollege.edu.au"
-                        className="header-one-actions__btn"
-                        aria-label="Email info@stellacollege.edu.au"
-                      >
-                        <FiMail aria-hidden="true" />
-                      </a>
+                      {/* email lives in the mobile menu's icon row (MobileSidebar), not here */}
                       <a
                         href="tel:1800069877"
                         className="header-one-actions__btn"
@@ -343,6 +335,10 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
           </svg>
         </span>
       </header>
+
+      {/* stop / play the Christmas effects: floating round button just above the floating call
+          button (bottom left), outside the fixed header so nothing in it can clip the button */}
+      {christmas && <ChristmasLayer part="toggle" />}
 
       {/* Spacer for fixed header — shorter on mobile (no top bar) */}
       <div className="header-one-spacer">
