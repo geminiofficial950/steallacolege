@@ -1,0 +1,46 @@
+"use client";
+// The desktop navbar trees, sized for tablets / the iPhone Duo's inner display (768–991px;
+// CHRISTMAS=true, see src/config/seasonal.ts). HeaderOne puts side="left" (the Lottie tree from the
+// newsletter band) after the email / call icons and side="right" (the SVG tree with the peeking
+// snowman) before the menu button; both sit in the flex row, so they never cover the logo or icons.
+// Hidden on phones, where the bar has no room for them.
+import { useEffect, useState } from "react";
+import { TreePlayer } from "./ChristmasTree";
+import ChristmasSnowmanTree from "./ChristmasSnowmanTree";
+
+const CSS = `
+  .xmas-tablet-tree { display: none; }
+  @media (min-width: 768px) and (max-width: 991.98px) {
+    .xmas-tablet-tree {
+      display: block;
+      flex: 0 0 auto;
+      pointer-events: none;
+    }
+    .xmas-tablet-tree--left { width: 54px; height: 54px; margin-left: 6px; }
+    .xmas-tablet-tree--right { width: 74px; height: 57px; margin-right: 6px; } /* viewBox 96x74 */
+  }
+`;
+
+const ChristmasTabletTree = ({ side }: { side: "left" | "right" }) => {
+  const [still, setStill] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  if (still === null) return null;
+  return (
+    <>
+      {side === "left" ? (
+        <div className="xmas-tablet-tree xmas-tablet-tree--left" aria-hidden="true">
+          <TreePlayer still={still} />
+        </div>
+      ) : (
+        <ChristmasSnowmanTree className="xmas-tablet-tree xmas-tablet-tree--right" />
+      )}
+      <style>{CSS}</style>
+    </>
+  );
+};
+
+export default ChristmasTabletTree;
