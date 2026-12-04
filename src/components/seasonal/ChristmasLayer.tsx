@@ -16,7 +16,8 @@ const ChristmasNavTrees = dynamic(() => import("./ChristmasNavTrees"), { ssr: fa
 const ChristmasTabletTree = dynamic(() => import("./ChristmasTabletTree"), { ssr: false });
 
 // part="sleigh": the sleigh lane, rendered inside the navbar (HeaderOne), behind the menu text
-// part="navTrees": two small trees at the far left and right of the navbar (≥1400px)
+// part="navTrees": a small tree just before "Home" (side="left") or just after "About Us"
+//                  (side="right"), rendered inside that menu half (≥1400px)
 // part="tabletTree": one of the same two trees beside the icons (side="left") or the menu button
 //                    (side="right") on tablets / iPhone Duo (768–991px)
 // part="effects": snow + mist (fixed, full screen) and the tree (portalled into the newsletter band)
@@ -28,7 +29,7 @@ const ChristmasLayer = ({ part, side = "left" }: { part: Part; side?: "left" | "
   const off = useChristmasOff();
 
   if (part === "sleigh") return off ? null : <ChristmasSleigh />;
-  if (part === "navTrees") return off ? null : <ChristmasNavTrees />;
+  if (part === "navTrees") return off ? null : <ChristmasNavTrees side={side} />;
   if (part === "tabletTree") return off ? null : <ChristmasTabletTree side={side} />;
   // the stop/play button stays in both states, so the visitor can switch the effects back on
   if (part === "toggle") return <ChristmasToggle />;

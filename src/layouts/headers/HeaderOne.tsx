@@ -101,8 +101,6 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
         >
           {/* Santa's sleigh running across the bar, under the menu text */}
           {christmas && <ChristmasLayer part="sleigh" />}
-          {/* small Christmas trees at the far left and right of the bar (≥1400px) */}
-          {christmas && <ChristmasLayer part="navTrees" />}
           <div
             className="custom-container"
             style={{ paddingRight: 0, paddingLeft: 0, maxWidth: "100%" }}
@@ -145,11 +143,15 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
 
                     {/* Navigation menu in two halves (desktop only). From 1400px the logo sits
                         between them, centred; 1200–1399px keeps logo left / menu centre */}
+                    {/* ≥1400px: a small Christmas tree hangs just outside each half — before
+                        "Home" and after "About Us" (ChristmasNavTrees.tsx) */}
                     <div className="tgmenu__navbar-wrap tgmenu__main-menu header-one-nav-left d-none d-xl-flex">
+                      {christmas && <ChristmasLayer part="navTrees" side="left" />}
                       <NavMenu items={menu_data.slice(0, 3)} />
                     </div>
                     <div className="tgmenu__navbar-wrap tgmenu__main-menu header-one-nav-right d-none d-xl-flex">
                       <NavMenu items={menu_data.slice(3)} />
+                      {christmas && <ChristmasLayer part="navTrees" side="right" />}
                     </div>
 
                     {/* RIGHT: Contact + Search + Actions - desktop only */}

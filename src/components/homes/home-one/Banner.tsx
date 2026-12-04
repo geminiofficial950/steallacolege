@@ -138,7 +138,7 @@ type BannerSlideTransform = {
 };
 
 // Desktop: the previous and next banners sit as small preview cards right beside the active one.
-// A card is the whole banner scaled to PEEK_SCALE; PEEK_GAP is the space between it and the active
+// A card is the whole banner scaled to PEEK_SCALE (PEEK_SCALE_WIDE on ≥1800px monitors); PEEK_GAP is the space between it and the active
 // banner (both as % of the banner width). Advancing moves everything left: the outgoing banner shrinks
 // into the left card, the right card grows into the centre.
 // Slides further away stay stacked (opaque) behind the cards, so only one card shows per side.
@@ -151,15 +151,20 @@ const BANNER_MOBILE_QUERY = "(max-width: 767.98px)";
 // (768–991px) slides stack differently and some are taller, so lock to the tallest instead.
 const BANNER_TABLET_QUERY = "(min-width: 768px) and (max-width: 991.98px)";
 const PEEK_SCALE = 0.5;
+// Big desktop monitors: the side cards a little larger (slightly zoomed in)
+const BANNER_WIDE_QUERY = "(min-width: 1800px)";
+const PEEK_SCALE_WIDE = 0.62;
 const PEEK_GAP = 2;
-const PEEK_OFFSET = 50 + PEEK_GAP + (PEEK_SCALE * 100) / 2;
+// card centre offset, so its inner edge stays PEEK_GAP away from the active banner at any scale
+const peekOffset = (scale: number) => 50 + PEEK_GAP + (scale * 100) / 2;
 
-const getBannerCreativeEffect = (isMobile: boolean) => {
-  const peek = (x: number): BannerSlideTransform => ({ translate: [`${x}%`, 0, 0], scale: PEEK_SCALE, opacity: 1 });
+const getBannerCreativeEffect = (isMobile: boolean, isWide = false) => {
+  const scale = isWide ? PEEK_SCALE_WIDE : PEEK_SCALE;
+  const peek = (x: number): BannerSlideTransform => ({ translate: [`${x}%`, 0, 0], scale, opacity: 1 });
   const hidden = (x: number): BannerSlideTransform => ({ translate: [`${x}%`, 0, 0], scale: 1, opacity: 0 });
   return isMobile
     ? { limitProgress: 1, prev: hidden(-115), next: hidden(115) }
-    : { limitProgress: 1, prev: peek(-PEEK_OFFSET), next: peek(PEEK_OFFSET) };
+    : { limitProgress: 1, prev: peek(-peekOffset(scale)), next: peek(peekOffset(scale)) };
 };
 
 const BANNER_DEFAULT_DELAY_MS = 3000;
@@ -1084,6 +1089,7 @@ const Banner: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [isWide, setIsWide] = useState(false);
   const [bannerOffscreen, setBannerOffscreen] = useState(false);
   const [bannerCountdown, setBannerCountdown] = useState(
     BANNER_DEFAULT_COUNTDOWN_START,
@@ -1119,10 +1125,18 @@ const Banner: React.FC = () => {
 
   useEffect(() => {
     const mq = window.matchMedia(BANNER_MOBILE_QUERY);
-    const update = () => setIsMobile(mq.matches);
+    const wide = window.matchMedia(BANNER_WIDE_QUERY);
+    const update = () => {
+      setIsMobile(mq.matches);
+      setIsWide(wide.matches);
+    };
     update();
     mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
+    wide.addEventListener("change", update);
+    return () => {
+      mq.removeEventListener("change", update);
+      wide.removeEventListener("change", update);
+    };
   }, []);
 
   useEffect(() => {
@@ -1169,13 +1183,13 @@ const Banner: React.FC = () => {
     // Update fields in place: replacing the whole object would drop Swiper's merged
     // defaults (rotate, origin, ...) and crash the effect
     const effect = swiper.params.creativeEffect;
-    const next = getBannerCreativeEffect(isMobile);
+    const next = getBannerCreativeEffect(isMobile, isWide);
     if (!effect?.prev || !effect?.next) return;
     effect.limitProgress = next.limitProgress;
     Object.assign(effect.prev, next.prev);
     Object.assign(effect.next, next.next);
     swiper.setTranslate(swiper.translate);
-  }, [isMobile]);
+  }, [isMobile, isWide]);
 
   const syncSlideSize = useCallback((swiper: SwiperType) => {
     if (!swiper?.el || !swiper.wrapperEl) return;
@@ -1379,7 +1393,7 @@ const Banner: React.FC = () => {
             modules={[Autoplay, Pagination, EffectCreative]}
             className="banner-swiper"
             effect="creative"
-            creativeEffect={getBannerCreativeEffect(isMobile)}
+            creativeEffect={getBannerCreativeEffect(isMobile, isWide)}
             slidesPerView={1}
             spaceBetween={0}
             loop

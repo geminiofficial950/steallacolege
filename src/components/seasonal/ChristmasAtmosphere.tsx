@@ -2,11 +2,13 @@
 // Christmas atmosphere for the homepage (CHRISTMAS=true in .env, see src/config/seasonal.ts),
 // rendered with three.js on the GPU in one transparent, full-screen canvas:
 //
-//  1. Snow with real depth: ~700 six-armed snowflakes (❄, drawn in the fragment shader, each turning
+//  1. Snow with real depth: ~280 six-armed snowflakes (❄, drawn in the fragment shader, each turning
 //     slowly) spread through 3D space. Far flakes are tiny, faint and
 //     slow; near flakes are large, out of focus (bokeh) and pass quickly — the parallax is what makes
 //     it read as snow rather than stars. Flakes drift on gentle air currents, not straight down.
 //     A soft blue-grey rim keeps them visible on the white sections; on navy/violet they glow white.
+//     Among them fall a few flat Christmas icons (Santa, gift, tree, snowman, … — christmasIcons.ts),
+//     drawn once into a texture atlas and swaying gently instead of spinning.
 //  2. Smoke / winter mist: domain-warped fractal noise drifting slowly across the lower part of the
 //     screen, tinted with the brand violet so it reads on white and glows softly on dark sections.
 //
@@ -15,6 +17,7 @@
 // the tab (requestAnimationFrame), and nothing renders for visitors who ask for reduced motion.
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { CHRISTMAS_ICONS } from "./christmasIcons";
 
 const SNOW_VERTEX = /* glsl */ `
   uniform float uTime;
@@ -24,15 +27,20 @@ const SNOW_VERTEX = /* glsl */ `
   attribute float aSpeed;
   attribute float aPhase;
   attribute vec3 aColor;     // flake colour: white, green, gold or red
+  attribute float aIcon;     // -1 = snowflake, 0..11 = Christmas icon (atlas cell, christmasIcons.ts)
   varying float vAlpha;
   varying float vSoft;
   varying vec3 vColor;
-  varying float vRot;        // flake rotation (radians): each flake turns slowly as it falls
+  varying float vRot;        // rotation (radians): flakes turn slowly, icons only sway
   varying float vPx;         // point size in pixels, for anti-aliasing the arms
+  varying float vIcon;
 
   void main() {
     vColor = aColor;
-    vRot = aPhase + uTime * (aSpeed - 0.8) * 0.6;
+    vIcon = aIcon;
+    vRot = aIcon < 0.0
+      ? aPhase + uTime * (aSpeed - 0.8) * 0.6
+      : sin(uTime * 0.7 * aSpeed + aPhase) * 0.35;
     vec3 p = position;
     // fall + wrap vertically
     p.y = mod(p.y - uTime * aSpeed, uBox.y) - uBox.y * 0.5;
@@ -60,6 +68,9 @@ const SNOW_FRAGMENT = /* glsl */ `
   varying vec3 vColor;
   varying float vRot;
   varying float vPx;
+  varying float vIcon;
+  uniform sampler2D uIcons;   // 4x4 atlas of the Christmas icons (christmasIcons.ts)
+  uniform float uIconsReady;  // 0 until the atlas is drawn: icons stay invisible meanwhile
 
   float seg(vec2 p, vec2 a, vec2 b) {
     vec2 pa = p - a, ba = b - a;
@@ -70,6 +81,19 @@ const SNOW_FRAGMENT = /* glsl */ `
     vec2 uv = gl_PointCoord - 0.5;
     float c = cos(vRot), s = sin(vRot);
     uv = mat2(c, -s, s, c) * uv;
+
+    // Christmas icon: look up its cell in the atlas (point y runs down, texture v runs up)
+    if (vIcon >= 0.0) {
+      vec2 p = uv + 0.5;
+      if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) discard;
+      float col = mod(vIcon, 4.0), row = floor(vIcon / 4.0);
+      vec4 tex = texture2D(uIcons, vec2((col + p.x) / 4.0, 1.0 - (row + p.y) / 4.0));
+      float alpha = tex.a * vAlpha * uIconsReady;
+      if (alpha < 0.01) discard;
+      gl_FragColor = vec4(tex.rgb, alpha);
+      return;
+    }
+
     float r = length(uv);
     if (r > 0.5) discard;
 
@@ -164,13 +188,17 @@ const ChristmasAtmosphere = () => {
 
     // ---------- snow ----------
     const small = window.innerWidth < 768;
-    const count = small ? 320 : 700;
+    const flakeCount = small ? 128 : 280; // 40% of the original 700 / 320, which felt too busy
+    // plus a few Christmas icons (Santa, gift, tree, …) falling among the flakes
+    const iconCount = small ? 22 : 50;
+    const count = flakeCount + iconCount;
     const box = new THREE.Vector3(44, 26, 20); // x, y, z extent of the snow volume
     const positions = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const speeds = new Float32Array(count);
     const phases = new Float32Array(count);
     const colors = new Float32Array(count * 3);
+    const icons = new Float32Array(count).fill(-1);
     // Christmas mix: white, green, gold and red in equal shares
     const PALETTE: [number, number, number][] = [
       [0.84, 0.87, 0.96], // cool white
@@ -189,6 +217,11 @@ const ChristmasAtmosphere = () => {
       phases[i] = Math.random() * Math.PI * 2;
       const c = PALETTE[Math.floor(Math.random() * PALETTE.length)];
       colors.set(c, i * 3);
+      if (i >= flakeCount) {
+        // icons: every design in turn, a little bigger than the flakes so their details read
+        icons[i] = (i - flakeCount) % CHRISTMAS_ICONS.length;
+        sizes[i] = 0.42 + Math.random() * 0.2;
+      }
     }
     const snowGeo = new THREE.BufferGeometry();
     snowGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -196,10 +229,47 @@ const ChristmasAtmosphere = () => {
     snowGeo.setAttribute("aSpeed", new THREE.BufferAttribute(speeds, 1));
     snowGeo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
     snowGeo.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
+    snowGeo.setAttribute("aIcon", new THREE.BufferAttribute(icons, 1));
+
+    // icon atlas: each SVG drawn into a 128px cell of a 512px canvas (4 x 4, 12 used)
+    const CELL = 128;
+    const atlas = document.createElement("canvas");
+    atlas.width = atlas.height = CELL * 4;
+    // left in the default (no) colour space: the shader writes colours as-is, like the flake colours
+    const iconTexture = new THREE.CanvasTexture(atlas);
+    let disposed = false;
+    const ctx = atlas.getContext("2d");
+    if (ctx) {
+      Promise.all(
+        CHRISTMAS_ICONS.map(
+          (svg, i) =>
+            new Promise<void>((resolve) => {
+              const img = new Image();
+              img.onload = () => {
+                const pad = 8; // keeps neighbouring icons from bleeding into each other
+                ctx.drawImage(img, (i % 4) * CELL + pad, Math.floor(i / 4) * CELL + pad, CELL - pad * 2, CELL - pad * 2);
+                resolve();
+              };
+              img.onerror = () => resolve(); // a broken icon just stays blank
+              img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+            }),
+        ),
+      ).then(() => {
+        if (disposed) return;
+        iconTexture.needsUpdate = true;
+        snowMat.uniforms.uIconsReady.value = 1;
+      });
+    }
     const snowMat = new THREE.ShaderMaterial({
       vertexShader: SNOW_VERTEX,
       fragmentShader: SNOW_FRAGMENT,
-      uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uBox: { value: box } },
+      uniforms: {
+        uTime: { value: 0 },
+        uScale: { value: 1 },
+        uBox: { value: box },
+        uIcons: { value: iconTexture },
+        uIconsReady: { value: 0 },
+      },
       transparent: true,
       depthWrite: false,
     });
@@ -252,6 +322,8 @@ const ChristmasAtmosphere = () => {
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", resize);
       timer.dispose();
+      disposed = true;
+      iconTexture.dispose();
       snowGeo.dispose();
       snowMat.dispose();
       mistGeo.dispose();
