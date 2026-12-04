@@ -2,7 +2,7 @@
 // Christmas atmosphere for the homepage (CHRISTMAS=true in .env, see src/config/seasonal.ts),
 // rendered with three.js on the GPU in one transparent, full-screen canvas:
 //
-//  1. Snow with real depth: ~280 six-armed snowflakes (❄, drawn in the fragment shader, each turning
+//  1. Snow with real depth: ~105 six-armed snowflakes (❄, drawn in the fragment shader, each turning
 //     slowly) spread through 3D space. Far flakes are tiny, faint and
 //     slow; near flakes are large, out of focus (bokeh) and pass quickly — the parallax is what makes
 //     it read as snow rather than stars. Flakes drift on gentle air currents, not straight down.
@@ -54,6 +54,8 @@ const SNOW_VERTEX = /* glsl */ `
     float dist = -mv.z;
     gl_Position = projectionMatrix * mv;
     gl_PointSize = aSize * uScale / dist;
+    // far snowflakes never shrink below ~12 device px, or their arms vanish
+    if (aIcon < 0.0) gl_PointSize = max(gl_PointSize, 12.0);
     vPx = gl_PointSize;
 
     float depth = smoothstep(3.5, 22.0, dist);  // 0 = near, 1 = far
@@ -109,7 +111,8 @@ const SNOW_FRAGMENT = /* glsl */ `
     d = min(d, r - 0.07);                                               // small centre
 
     // line width and edge softness: crisp far away, softer (out of focus) up close
-    float w = mix(0.04, 0.055, vSoft);
+    // (at least ~1 device px thick, so small flakes stay visible)
+    float w = max(mix(0.04, 0.055, vSoft), 0.6 / max(vPx, 1.0));
     float aa = 1.2 / max(vPx, 1.0) + vSoft * 0.03;
     float a = 1.0 - smoothstep(w - aa, w + aa, d);
     a += exp(-r * r * 30.0) * 0.18;                                     // faint glow round the flake
@@ -188,9 +191,9 @@ const ChristmasAtmosphere = () => {
 
     // ---------- snow ----------
     const small = window.innerWidth < 768;
-    const flakeCount = small ? 128 : 280; // 40% of the original 700 / 320, which felt too busy
+    const flakeCount = small ? 48 : 105; // 15% of the original 700 / 320, which felt too busy
     // plus a few Christmas icons (Santa, gift, tree, …) falling among the flakes
-    const iconCount = small ? 22 : 50;
+    const iconCount = small ? 40 : 90;
     const count = flakeCount + iconCount;
     const box = new THREE.Vector3(44, 26, 20); // x, y, z extent of the snow volume
     const positions = new Float32Array(count * 3);
@@ -199,6 +202,15 @@ const ChristmasAtmosphere = () => {
     const phases = new Float32Array(count);
     const colors = new Float32Array(count * 3);
     const icons = new Float32Array(count).fill(-1);
+    // grid for spreading the icons (cells about square in the volume's x/y), cells handed out in
+    // shuffled order so neighbouring cells don't get the same design in sequence
+    const iconCols = Math.max(1, Math.round(Math.sqrt((iconCount * box.x) / box.y)));
+    const iconRows = Math.ceil(iconCount / iconCols);
+    const iconCellOrder = Array.from({ length: iconCols * iconRows }, (_, n) => n);
+    for (let n = iconCellOrder.length - 1; n > 0; n--) {
+      const m = Math.floor(Math.random() * (n + 1));
+      [iconCellOrder[n], iconCellOrder[m]] = [iconCellOrder[m], iconCellOrder[n]];
+    }
     // Christmas mix: white, green, gold and red in equal shares
     const PALETTE: [number, number, number][] = [
       [0.84, 0.87, 0.96], // cool white
@@ -212,15 +224,26 @@ const ChristmasAtmosphere = () => {
       positions[i * 3] = (Math.random() - 0.5) * box.x;
       positions[i * 3 + 1] = (Math.random() - 0.5) * box.y;
       positions[i * 3 + 2] = 6 - depth * box.z; // z from +6 (3.5 units from the camera) to -14
-      sizes[i] = 0.2 + Math.random() * 0.2; // big enough for the six arms to read
+      sizes[i] = 0.17 + Math.random() * 0.13; // smallish flakes; the icons are the main show
       speeds[i] = 0.55 + Math.random() * 0.55;
       phases[i] = Math.random() * Math.PI * 2;
       const c = PALETTE[Math.floor(Math.random() * PALETTE.length)];
       colors.set(c, i * 3);
       if (i >= flakeCount) {
         // icons: every design in turn, a little bigger than the flakes so their details read
-        icons[i] = (i - flakeCount) % CHRISTMAS_ICONS.length;
-        sizes[i] = 0.42 + Math.random() * 0.2;
+        const k = i - flakeCount;
+        icons[i] = k % CHRISTMAS_ICONS.length;
+        sizes[i] = 0.55 + Math.random() * 0.25;
+        // Spread evenly, never in clumps: each icon gets its own cell of a grid over the snow
+        // volume (jittered inside it), a narrow depth band, and the same on-screen fall speed —
+        // so they keep their spacing instead of faster ones catching up with slower ones.
+        const col = iconCellOrder[k] % iconCols;
+        const row = Math.floor(iconCellOrder[k] / iconCols);
+        positions[i * 3] = ((col + 0.2 + Math.random() * 0.6) / iconCols - 0.5) * box.x;
+        positions[i * 3 + 1] = ((row + 0.2 + Math.random() * 0.6) / iconRows - 0.5) * box.y;
+        const dist = 10 + Math.random() * 2; // 10–12 units from the camera
+        positions[i * 3 + 2] = 10 - dist;
+        speeds[i] = 0.7 * (dist / 11); // further → faster in 3D → same speed on screen
       }
     }
     const snowGeo = new THREE.BufferGeometry();
