@@ -13,7 +13,7 @@ const EventDetailsArea = () => {
         <div className="row">
           <div className="col-lg-12">
             <div className="event__details-thumb">
-              <Image src={event_details_img1} alt="img" />
+              <Image src={event_details_img1} alt="" />
             </div>
             <div className="event__details-content-wrap">
               <div className="row">
@@ -27,7 +27,7 @@ const EventDetailsArea = () => {
                     <div className="event__meta">
                       <ul className="list-wrap">
                         <li className="author">
-                          <Image src={event_details_img2} alt="img" />
+                          <Image src={event_details_img2} alt="" />
                           By
                           <Link href="/instructor-details">David Millar</Link>
                         </li>
@@ -45,7 +45,7 @@ const EventDetailsArea = () => {
                     <div className="event__details-inner">
                       <div className="row">
                         <div className="col-39">
-                          <Image src={event_details_img3} alt="img" />
+                          <Image src={event_details_img3} alt="" />
                         </div>
                         <div className="col-61">
                           <div className="event__details-inner-content">

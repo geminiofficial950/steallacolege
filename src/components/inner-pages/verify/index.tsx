@@ -7,7 +7,7 @@ const VerifyArea = () => {
    return (
       <>
          <HeaderOne />
-        <main className="d-flex justify-content-center align-items-start mt-5">
+        <main id="main-content" tabIndex={-1} className="d-flex justify-content-center align-items-start mt-5">
   <div className="container" style={{ maxWidth: "700px" }}>
     <Verify />
   </div>

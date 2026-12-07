@@ -33,7 +33,7 @@ const Features = () => {
               <div key={item.id} className="col-xl-3 col-lg-4 col-md-6 col-12">
                 <div className="features__item">
                   <div className="features__icon">
-                    <Image src={item.icon ? item.icon : ""} className="injectable" alt="img" />
+                    <Image src={item.icon ? item.icon : ""} className="injectable" alt="" /* decorative: the title below says what it is */ />
                   </div>
                   <div className="features__content">
                     <h3 className="title">{item.title}</h3>

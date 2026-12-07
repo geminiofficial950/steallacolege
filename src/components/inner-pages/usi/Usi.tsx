@@ -12,7 +12,7 @@ const Usi = () => {
         <div className="row">
           <div className="col-lg-12">
             <div className="event__details-thumb">
-              <Image src={event_details_img1} alt="img" />
+              <Image src={event_details_img1} alt="" />
             </div>
             <div className="event__details-content-wrap">
               <div className="row">
@@ -37,7 +37,7 @@ const Usi = () => {
                     <div className="event__details-inner">
                       <div className="row">
                         <div className="col-39">
-                          <Image src={event_details_img3} alt="img" />
+                          <Image src={event_details_img3} alt="" />
                         </div>
                         <div className="col-61">
                           <div className="event__details-inner-content">

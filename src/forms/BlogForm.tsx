@@ -12,22 +12,26 @@ const BlogForm = () => {
                <span>Your email address will not be published. Required fields are marked *</span>
             </p>
             <div className="comment-field">
-               <textarea placeholder="Comment"></textarea>
+               <textarea aria-label="Comment"
+              placeholder="Comment"></textarea>
             </div>
             <div className="row">
                <div className="col-lg-4">
                   <div className="comment-field">
-                     <input type="text" placeholder="Name" />
+                     <input type="text" aria-label="Name"
+              placeholder="Name" />
                   </div>
                </div>
                <div className="col-lg-4">
                   <div className="comment-field">
-                     <input type="email" placeholder="Email" />
+                     <input type="email" aria-label="Email"
+              placeholder="Email" />
                   </div>
                </div>
                <div className="col-lg-4">
                   <div className="comment-field">
-                     <input type="url" placeholder="Website" />
+                     <input type="url" aria-label="Website"
+              placeholder="Website" />
                   </div>
                </div>
             </div>

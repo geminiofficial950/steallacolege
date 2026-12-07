@@ -70,7 +70,7 @@
             border-radius: 150px;
             background: linear-gradient(180deg, var(--tg-common-color-white) 0%, #F1F1FA 100%);
             font-size: 55px;
-            color: #7F7E97;
+            color: #5f5e73; // was #7f7e97 (3.7:1), below WCAG AA
             @include transition(.3s);
             position: relative;
             margin: 0 0 12px;

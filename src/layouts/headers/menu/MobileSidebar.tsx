@@ -9,6 +9,7 @@ import InjectableSvg from "@/hooks/InjectableSvg";
 import { useCourseCards } from "@/context/ContentContext";
 import { FaXTwitter } from "react-icons/fa6";
 
+
 interface MobileMenuProps {
   isActive: boolean;
   setIsActive: (isActive: boolean) => void;
@@ -58,6 +59,20 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
     setFormError(null);
     setFormData({ user_name: "", user_email: "", user_phone: "", message: "" });
   };
+
+  // Escape closes the contact popup first, then the menu (keyboard users can always get out)
+  useEffect(() => {
+    if (!isActive && !showModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (showModal) handleModalClose();
+      else setIsActive(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+    // handleModalClose only resets state; listing it would re-bind on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive, showModal, setIsActive]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -135,9 +150,16 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
       >
         <div className="tgmobile__menu" style={offsetStyle}>
           <nav className="tgmobile__menu-box">
-            <div onClick={() => setIsActive(false)} className="close-btn">
-              <i className="tg-flaticon-close-1"></i>
-            </div>
+            {/* a real button, so it can be reached and pressed from the keyboard */}
+            <button
+              type="button"
+              onClick={() => setIsActive(false)}
+              className="close-btn"
+              aria-label="Close menu"
+              style={{ background: "none", border: 0, padding: 0 }}
+            >
+              <i className="tg-flaticon-close-1" aria-hidden="true"></i>
+            </button>
 
             {/* Logo */}
             <div className="nav-logo">
@@ -150,7 +172,8 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
             <div className="tgmobile__search" style={{ position: "relative" }}>
               <form onSubmit={handleSearchSubmit}>
                 <input
-                  type="text"
+                  type="search"
+                  aria-label="Search for a course"
                   placeholder="Search For Course..."
                   value={searchKeyword}
                   onChange={handleSearchChange}
@@ -222,6 +245,7 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
             <div style={{ padding: "12px 20px" }}>
               <button
                 type="button"
+                className="mobile-menu-contact-btn"
                 onClick={handleModalOpen}
                 style={{
                   width: "100%",
@@ -267,6 +291,11 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
                     <i className="fas fa-envelope" aria-hidden="true"></i>
                   </a>
                 </li>
+                <li>
+                  <a href="tel:1800069877" aria-label="Call Stella College toll free on 1800 069 877">
+                    <i className="fas fa-phone-alt" aria-hidden="true"></i>
+                  </a>
+                </li>
               </ul>
             </div>
           </nav>
@@ -298,6 +327,7 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
           <div
             role="dialog"
             aria-modal="true"
+            aria-labelledby="mob-contact-title"
             style={{
               position: "fixed",
               inset: 0,
@@ -328,7 +358,7 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
                   padding: "20px 24px 8px",
                 }}
               >
-                <h5 style={{ margin: 0, fontWeight: 700, fontSize: "1.25rem", color: "#1a1a2e" }}>
+                <h5 id="mob-contact-title" style={{ margin: 0, fontWeight: 700, fontSize: "1.25rem", color: "#1a1a2e" }}>
                   Contact Us
                 </h5>
                 <button
@@ -383,6 +413,8 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
                       <input
                         id="mob-name"
                         type="text"
+                        autoFocus /* focus moves into the popup when it opens */
+                        autoComplete="name"
                         name="user_name"
                         className="form-control form-control-lg"
                         placeholder="e.g. John Smith"

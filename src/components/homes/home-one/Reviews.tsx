@@ -12,6 +12,7 @@ export default function Reviews() {
 
         <div className="d-flex justify-content-center">
           <iframe
+            title="Student reviews"
             src="https://f3ab921538b44619a0f5c2786ae6dd75.elf.site"
             style={{
               width: "120%",

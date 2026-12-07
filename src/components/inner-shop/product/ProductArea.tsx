@@ -4,7 +4,7 @@ import { addToCart } from "@/redux/features/cartSlice";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import ReactPaginate from "react-paginate";
+import ReactPaginate from "@/components/common/AccessiblePaginate";
 import { useDispatch } from "react-redux";
 import { Rating } from 'react-simple-star-rating';
 import ProductTop from "./ProductTop";

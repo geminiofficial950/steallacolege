@@ -16,7 +16,7 @@ const HomeFour = () => {
    return (
       <>
          <HeaderFour />
-         <main className="main-area fix">
+         <main id="main-content" tabIndex={-1} className="main-area fix">
             <Banner />
             <Features />
             <Choose />

@@ -65,7 +65,7 @@ export default function WhyChooseUs() {
     <div className="container text-center mt-4">
      <Image
        src="/assets/img/new_course/pics/14.svg"
-       alt="Image"
+       alt="Students reading and studying together"
        width={1000}      // smaller width
        height={120}     // smaller height
        className=" border rounded"

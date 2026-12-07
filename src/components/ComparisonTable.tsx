@@ -50,7 +50,8 @@ export default function ComparisonTable() {
         </div>
 
         <div className="card shadow-sm mx-auto" style={{ maxWidth: "1200px", borderRadius: "20px", overflow: "hidden" }}>
-          <div className="table-responsive">
+          {/* scrolls sideways on phones: focusable + named so keyboard users can scroll it (WCAG 2.1.1) */}
+          <div className="table-responsive" tabIndex={0} role="region" aria-label="Course comparison table">
             <table className="table mb-0">
               <thead style={{ backgroundColor: "blue" }}>
                 <tr>

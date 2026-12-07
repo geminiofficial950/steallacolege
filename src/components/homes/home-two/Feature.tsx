@@ -26,14 +26,14 @@ const Feature = ({ style }: StyleType) => {
                            <div className="features__content-two">
                               <div className="content-top">
                                  <div className="features__icon-two">
-                                    <InjectableSvg src={item.icon_2 ? item.icon_2 : ""} alt="img" className="injectable" />
+                                    <InjectableSvg src={item.icon_2 ? item.icon_2 : ""} alt="" className="injectable" />
                                  </div>
                                  <h2 className="title">{item.title}</h2>
                               </div>
                               <p>{item.desc}</p>
                            </div>
                            <div className="features__item-shape">
-                              <InjectableSvg src="/assets/img/others/features_item_shape.svg" alt="img" className="injectable" />
+                              <InjectableSvg src="/assets/img/others/features_item_shape.svg" alt="" className="injectable" />
                            </div>
                         </div>
                      </div>

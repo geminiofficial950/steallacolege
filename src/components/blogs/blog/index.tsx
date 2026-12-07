@@ -7,7 +7,7 @@ const Blog = () => {
    return (
       <>
          <HeaderOne />
-         <main className="main-area fix">
+         <main id="main-content" tabIndex={-1} className="main-area fix">
             <BreadcrumbOne title="News and Blogs" sub_title="Blogs" />
             <BlogArea style_1={false} />
          </main>

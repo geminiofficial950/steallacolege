@@ -117,7 +117,8 @@ const CustomSelect = ({ value, onChange, autoFocus = false }: any) => {
           <input
             ref={inputRef}
             type="text"
-            placeholder="Search For Course . . ."
+            aria-label="Search for a course"
+              placeholder="Search For Course . . ."
             value={searchKeyword}
             onChange={handleSearchChange}
             style={{

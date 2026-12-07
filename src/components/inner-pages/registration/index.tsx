@@ -7,7 +7,7 @@ const Registration = () => {
    return (
       <>
          <HeaderOne />
-         <main className="main-area fix">
+         <main id="main-content" tabIndex={-1} className="main-area fix">
             <BreadcrumbOne title="Student SingUp" sub_title="SingUp" />
             <RegistrationArea />
          </main>

@@ -57,9 +57,9 @@ const Newsletter = () => {
             <div className="row align-items-center">
                <div className="col-lg-4">
                   <div className="newsletter__img-wrap">
-                     <Image src={newsletter_img1} alt="img" />
-                     <Image src={newsletter_img2} alt="img" data-aos="fade-up" data-aos-delay="400" />
-                     <Image src={newsletter_img3} alt="img" className="alltuchtopdown" />
+                     <Image src={newsletter_img1} alt="" />
+                     <Image src={newsletter_img2} alt="" data-aos="fade-up" data-aos-delay="400" />
+                     <Image src={newsletter_img3} alt="" className="alltuchtopdown" />
                   </div>
                </div>
                <div className="col-lg-8">
@@ -70,7 +70,8 @@ const Newsletter = () => {
                            <input 
                               type="email" 
                               name="user_email"
-                              placeholder="Type your e-mail" 
+                              aria-label="Email address"
+              placeholder="Type your e-mail" 
                               value={email}
                               onChange={(e) => setEmail(e.target.value)}
                               required 
@@ -97,7 +98,7 @@ const Newsletter = () => {
             </div>
          </div>
          <div className="newsletter__shape">
-            <Image src={newsletter_img4} alt="img" data-aos="fade-left" data-aos-delay="400" />
+            <Image src={newsletter_img4} alt="" data-aos="fade-left" data-aos-delay="400" />
          </div>
       </section>
    )

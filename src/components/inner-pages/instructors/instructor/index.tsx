@@ -7,7 +7,7 @@ const Instructors = () => {
    return (
       <>
          <HeaderOne />
-         <main className="main-area fix">
+         <main id="main-content" tabIndex={-1} className="main-area fix">
             <BreadcrumbOne title="All Instructors" sub_title="Instructors" />
             <InstructorArea />
          </main>

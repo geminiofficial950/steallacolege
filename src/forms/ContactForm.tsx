@@ -11,21 +11,27 @@ export default function ContactForm() {
       {/* Row 1 — Name, Phone, Email */}
       <div className="form-row">
         <div className="form-grp">
-          <input name="user_name" type="text" placeholder="Name *" required />
+          {/* labels for screen readers: the placeholder disappears once you type (WCAG 3.3.2) */}
+          <label htmlFor="contact-name" className="visually-hidden-a11y">Name (required)</label>
+          <input id="contact-name" name="user_name" type="text" autoComplete="name" placeholder="Name *" required />
         </div> 
        
         <div className="form-grp">
-          <input name="user_phone" type="text" placeholder="Phone number *" required />
+          <label htmlFor="contact-phone" className="visually-hidden-a11y">Phone number (required)</label>
+          <input id="contact-phone" name="user_phone" type="tel" autoComplete="tel" placeholder="Phone number *" required />
         </div>
         <div className="form-grp">
-          <input name="user_email" type="email" placeholder="E-mail *" required />
+          <label htmlFor="contact-email" className="visually-hidden-a11y">Email address (required)</label>
+          <input id="contact-email" name="user_email" type="email" autoComplete="email" placeholder="E-mail *" required />
         </div>
       </div>
 
       {/* Row 2 — Textarea */}
       <div className="form-row">
         <div className="form-grp w-full">
+          <label htmlFor="contact-message" className="visually-hidden-a11y">How can we help you? (required)</label>
           <textarea
+            id="contact-message"
             name="message"
             placeholder="How can we help you?"
             required
@@ -39,8 +45,13 @@ export default function ContactForm() {
       </button>
 
       {/* Response messages */}
-      {state.success && <p className="text-success mt-2">✅ Message sent successfully!</p>}
-      {state.error && <p className="text-danger mt-2">❌ Error: {state.error}</p>}
+      {/* announced by screen readers when they appear (WCAG 3.3.1 / 4.1.2) */}
+      <div role="status" aria-live="polite">
+        {state.success && <p className="text-success mt-2">Message sent successfully!</p>}
+      </div>
+      <div role="alert">
+        {state.error && <p className="text-danger mt-2">Error: {state.error}</p>}
+      </div>
 
       {/* ✅ Responsive CSS */}
       <style jsx>{`

@@ -4,7 +4,7 @@ import Image from "next/image";
 import ContentImage from "@/components/common/ContentImage";
 import Link from "next/link";
 import { useCourseCards } from "@/context/ContentContext";
-import ReactPaginate from "react-paginate";
+import ReactPaginate from "@/components/common/AccessiblePaginate";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 
@@ -149,7 +149,8 @@ const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
                   <input
                     type="text"
                     className="form-control"
-                    placeholder="Search courses..."
+                    aria-label="Search courses"
+              placeholder="Search courses..."
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -222,6 +223,8 @@ const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
                     <input
                       type="range"
                       className="form-range"
+                      aria-label="Maximum price"
+                      aria-valuetext={`$${priceRange[1]}`}
                       min="0"
                       max="4600"
                       step="50"
@@ -260,9 +263,12 @@ const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
                             htmlFor={`rating-${rating}`}
                             className="flex space-x-1 cursor-pointer"
                           >
+                            {/* the stars are pictures only: screen readers get the text */}
+                            <span className="visually-hidden-a11y">{rating} star{rating > 1 ? "s" : ""}</span>
                             {[...Array(5)].map((_, i) => (
                               <i
                                 key={i}
+                                aria-hidden="true"
                                 className="fa fa-star"
                                 style={{
                                   color: i < rating ? "#FFD700" : "#d1d5db", // yellow if below rating, gray otherwise
@@ -310,11 +316,13 @@ const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
                           className={`nav-link ${activeTab === 0 ? 'active' : ''}`}
                           onClick={() => handleTabClick(0)}
                           role="tab"
-                          aria-controls="panel-grid"
+                          id="grid-tab"
+                          aria-controls="grid"
+                          aria-label="Grid view"
                           aria-selected={activeTab === 0}
                           type="button"
                         >
-                          <i className="fas fa-th"></i>
+                          <i className="fas fa-th" aria-hidden="true"></i>
                         </button>
                       </li>
                       <li className="nav-item" role="presentation">
@@ -322,11 +330,13 @@ const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
                           className={`nav-link ${activeTab === 1 ? 'active' : ''}`}
                           onClick={() => handleTabClick(1)}
                           role="tab"
-                          aria-controls="panel-list"
+                          id="list-tab"
+                          aria-controls="list"
+                          aria-label="List view"
                           aria-selected={activeTab === 1}
                           type="button"
                         >
-                          <i className="fas fa-list"></i>
+                          <i className="fas fa-list" aria-hidden="true"></i>
                         </button>
                       </li>
                     </ul>
@@ -441,7 +451,7 @@ const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
                 </div>
 
                 {currentItems.length > 0 && (
-                  <nav className="pagination__wrap mt-30">
+                  <nav className="pagination__wrap mt-30" aria-label="Course pages">
                     <ReactPaginate
                       breakLabel="..."
                       onPageChange={handlePageClick}
@@ -567,19 +577,18 @@ const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
 
                 {/* Pagination */}
                 {currentItems.length > 0 && (
-                  <nav className="pagination__wrap mt-30">
-                    <ul className="list-wrap">
-                      <ReactPaginate
-                        breakLabel="..."
-                        onPageChange={handlePageClick}
-                        pageRangeDisplayed={3}
-                        pageCount={pageCount}
-                        renderOnZeroPageCount={null}
-                        className="list-wrap"
-                        previousLabel={<i className="fas fa-arrow-left"></i>}
-                        nextLabel={<i className="fas fa-arrow-right"></i>}
-                      />
-                    </ul>
+                  <nav className="pagination__wrap mt-30" aria-label="Course pages">
+                    {/* same markup as the grid view (it had an extra <ul> round the list) */}
+                    <ReactPaginate
+                      breakLabel="..."
+                      onPageChange={handlePageClick}
+                      pageRangeDisplayed={3}
+                      pageCount={pageCount}
+                      renderOnZeroPageCount={null}
+                      className="list-wrap"
+                      previousLabel={<i className="fas fa-arrow-left"></i>}
+                      nextLabel={<i className="fas fa-arrow-right"></i>}
+                    />
                   </nav>
                 )}
               </div>

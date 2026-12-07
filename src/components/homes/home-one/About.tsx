@@ -17,7 +17,7 @@ const About = () => {
               <div className="about__images">
                 <Image
                   src={about_img1}
-                  alt="img"
+                  alt="Two students smiling as they study together on a laptop"
                   className="main-img"
                   width={500}
                   height={500}
@@ -35,7 +35,7 @@ const About = () => {
                   data-aos-delay="200"
                 >
                   <p className="title">Student Community</p>
-                  <Image src={about_img3} alt="img" />
+                  <Image src={about_img3} alt="Photos of students from the Stella College community" />
                 </div>
               </div>
             </div>

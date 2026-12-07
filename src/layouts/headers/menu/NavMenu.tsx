@@ -64,7 +64,7 @@ const NavMenu = ({ items = menu_data }: { items?: typeof menu_data }) => {
                 <Link href={menu.link}>{menu.title}</Link>
               )}
               {hasChildren && (
-                <ChevronDown size={18} style={{ marginLeft: "-6px" }} />
+                <ChevronDown size={18} style={{ marginLeft: "-6px" }} aria-hidden="true" />
               )}
             </div>
 

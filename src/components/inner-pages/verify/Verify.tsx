@@ -113,7 +113,7 @@ export default function VerifyPage() {
 
   return (
     <div className="min-vh-100 ">
-      <main className="container py-5" style={{ maxWidth: "750px" }}>
+      <main id="main-content" tabIndex={-1} className="container py-5" style={{ maxWidth: "750px" }}>
         
         {/* SEARCH BOX */}
         <div className="bg-white border rounded-4 p-4 text-center shadow-sm mb-4">
@@ -127,6 +127,7 @@ export default function VerifyPage() {
             <input
               type="text"
               className="form-control"
+              aria-label="Certificate verification ID"
               placeholder="SC-260501-XXXXXX"
               value={vid}
               onChange={(e) => setVid(e.target.value.toUpperCase())}
@@ -298,7 +299,7 @@ export default function VerifyPage() {
         </div>
       )}
 
-      <footer className="text-center text-secondary small mt-4 border-top py-3">
+      <footer className="text-center small mt-4 border-top py-3" style={{ color: "#565e64" }} /* was Bootstrap text-secondary: 4.37:1 on cream */>
         Stella College · Credential Portal · Public Verification Access
       </footer>
     </div>

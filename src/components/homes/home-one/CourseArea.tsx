@@ -661,7 +661,7 @@ const CourseArea = ({ style }: StyleType) => {
           margin: 0;
           font-size: 13px;
           font-weight: 600;
-          color: #1d8a4e;
+          color: #17773f; /* was #1d8a4e: 4.37:1 on white, below WCAG AA 4.5:1 */
         }
         .ccard__footer {
           margin-top: auto;

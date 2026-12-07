@@ -17,8 +17,8 @@ const CSS = `
       pointer-events: none;
     }
     /* nudged a little in from the icons / menu button, toward the logo */
-    .xmas-tablet-tree--left { width: 54px; height: 54px; margin-left: 40px; }
-    .xmas-tablet-tree--right { width: 74px; height: 57px; margin-right: 40px; } /* viewBox 96x74 */
+    .xmas-tablet-tree--left { width: 46px; height: 46px; margin-left: 40px; }
+    .xmas-tablet-tree--right { width: 62px; height: 48px; margin-right: 40px; } /* viewBox 96x74; slimmer tablet bar */
   }
 `;
 

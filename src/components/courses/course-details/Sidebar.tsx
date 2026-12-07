@@ -260,7 +260,7 @@ const Sidebar = ({ course }: SidebarProps) => {
       >
         <div className="courses__details-sidebar">
           <div className="courses__details-video">
-            <Image src={img_1} alt="img" />
+            <Image src={img_1} alt="Start your journey with Stella College" />
           </div>
           <div className="courses__cost-wrap">
             <span>This Course Fee:</span>
@@ -294,7 +294,7 @@ const Sidebar = ({ course }: SidebarProps) => {
                 <li>
                   <InjectableSvg
                     src="/assets/img/icons/course_icon01.svg"
-                    alt="img"
+                    alt=""
                     className="injectable"
                   />
                   Certifications
@@ -318,7 +318,7 @@ const Sidebar = ({ course }: SidebarProps) => {
                 <li>
                   <InjectableSvg
                     src="/assets/img/icons/course_icon02.svg"
-                    alt="img"
+                    alt=""
                     className="injectable"
                   />
                   Duration
@@ -348,7 +348,7 @@ const Sidebar = ({ course }: SidebarProps) => {
                 <li>
                   <InjectableSvg
                     src="/assets/img/icons/course_icon02.svg"
-                    alt="img"
+                    alt=""
                     className="injectable"
                   />
                   Session
@@ -359,7 +359,7 @@ const Sidebar = ({ course }: SidebarProps) => {
                 <li>
                   <InjectableSvg
                     src="/assets/img/icons/course_icon03.svg"
-                    alt="img"
+                    alt=""
                     className="injectable"
                   />
                   Topics
@@ -382,7 +382,7 @@ const Sidebar = ({ course }: SidebarProps) => {
                 <li>
                   <InjectableSvg
                     src="/assets/img/icons/course_icon03.svg"
-                    alt="img"
+                    alt=""
                     className="injectable"
                   />
                   Modules
@@ -405,7 +405,7 @@ const Sidebar = ({ course }: SidebarProps) => {
                 <li>
                   <InjectableSvg
                     src="/assets/img/icons/course_icon03.svg"
-                    alt="img"
+                    alt=""
                     className="injectable"
                   />
                   Units
@@ -438,7 +438,7 @@ const Sidebar = ({ course }: SidebarProps) => {
                 >
                   <InjectableSvg
                     src="/assets/img/icons/course_icon05.svg"
-                    alt="img"
+                    alt=""
                     className="injectable"
                   />
                 </div>
@@ -465,7 +465,7 @@ const Sidebar = ({ course }: SidebarProps) => {
           </div>
           <div className="courses__payment">
             <h3 className="title">Secure Payment:</h3>
-            <Image src={img_2} alt="img" />
+            <Image src={img_2} alt="Accepted payment methods" />
           </div>
           <div className="courses__details-social">
             <h3 className="title">Share this course:</h3>
@@ -591,8 +591,8 @@ const Sidebar = ({ course }: SidebarProps) => {
                 <form onSubmit={handleSubmit}>
                   <div className="row g-3">
                     <div className="col-12">
-                      <label className="form-label">Full name</label>
-                      <input
+                      <label className="form-label" htmlFor="course-enquiry-full-name">Full name</label>
+                      <input id="course-enquiry-full-name"
                         type="text"
                         className="form-control"
                         name="fullName"
@@ -602,8 +602,8 @@ const Sidebar = ({ course }: SidebarProps) => {
                     </div>
 
                     <div className="col-6">
-                      <label className="form-label">Email</label>
-                      <input
+                      <label className="form-label" htmlFor="course-enquiry-email">Email</label>
+                      <input id="course-enquiry-email"
                         type="email"
                         className="form-control"
                         name="email"
@@ -613,8 +613,8 @@ const Sidebar = ({ course }: SidebarProps) => {
                     </div>
 
                     <div className="col-6">
-                      <label className="form-label">Postcode</label>
-                      <input
+                      <label className="form-label" htmlFor="course-enquiry-postcode">Postcode</label>
+                      <input id="course-enquiry-postcode"
                         type="text"
                         className="form-control"
                         name="postcode"
@@ -624,8 +624,8 @@ const Sidebar = ({ course }: SidebarProps) => {
                     </div>
 
                     <div className="col-12">
-                      <label className="form-label">Phone</label>
-                      <input
+                      <label className="form-label" htmlFor="course-enquiry-phone">Phone</label>
+                      <input id="course-enquiry-phone"
                         ref={phoneInputRef}
                         type="tel"
                         className="form-control"

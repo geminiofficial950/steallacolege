@@ -6,6 +6,7 @@ import menu_data from "@/data/home-data/MenuData";
 import React, { useState, useEffect, useRef } from "react";
 import MobileSidebar from "./menu/MobileSidebar";
 import ChristmasLayer from "@/components/seasonal/ChristmasLayer";
+import AccessibilityPanel, { AccessibilityButton } from "@/components/accessibility/AccessibilityPanel";
 import dynamic from "next/dynamic";
 import logo from "@/assets/img/logo/23.png";
 import { FiMail, FiPhone } from "react-icons/fi";
@@ -35,8 +36,16 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
         setLoginOpen(false);
       }
     };
+    // Escape closes the login menu (WCAG 2.1.1)
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLoginOpen(false);
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, [loginOpen]);
 
   useEffect(() => {
@@ -159,6 +168,8 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
                       {/* email, call, search: grouped so that from 1400px they move to the
                           far left of the bar (the login button stays on the right) */}
                       <div className="header-one-contact">
+                      {/* accessibility options (bigger text, contrast, …) */}
+                      <AccessibilityButton />
                       <a
                         href="mailto:info@stellacollege.edu.au"
                         className="header-one-actions__btn"
@@ -236,6 +247,13 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
                                 e.preventDefault();
                                 setLoginOpen((prev) => !prev);
                               }}
+                              // role="button": Space must work as well as Enter
+                              onKeyDown={(e) => {
+                                if (e.key === " ") {
+                                  e.preventDefault();
+                                  setLoginOpen((prev) => !prev);
+                                }
+                              }}
                             >
                               Student Login
                               <i
@@ -282,6 +300,7 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
                       >
                         <FiPhone aria-hidden="true" />
                       </a>
+                      <AccessibilityButton />
                       {christmas && <ChristmasLayer part="tabletTree" side="left" />}
                     </div>
                     <div className="header-one-mobile-actions header-one-mobile-actions--right d-lg-none">
@@ -341,6 +360,9 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
       {/* stop / play the Christmas effects: floating round button just above the floating call
           button (bottom left), outside the fixed header so nothing in it can clip the button */}
       {christmas && <ChristmasLayer part="toggle" />}
+
+      {/* Accessibility options panel, opened by the navbar buttons (and the homepage banner) */}
+      <AccessibilityPanel />
 
       {/* Spacer for fixed header — shorter on mobile (no top bar) */}
       <div className="header-one-spacer">

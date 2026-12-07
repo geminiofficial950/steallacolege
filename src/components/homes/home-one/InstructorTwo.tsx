@@ -25,9 +25,9 @@ const InstructorTwo = ({ style }: StyleType) => {
                   <div className="col-md-6">
                      <div className="instructor__item-two tg-svg" ref={svgIconRef}>
                         <div className="instructor__thumb-two">
-                           <Image src={instructor_thumb2} alt="img" />
+                           <Image src={instructor_thumb2} alt="" />
                            <div className="shape-one">
-                              <InjectableSvg src="/assets/img/instructor/instructor_shape01.svg" alt="img" className="injectable" />
+                              <InjectableSvg src="/assets/img/instructor/instructor_shape01.svg" alt="" className="injectable" />
                            </div>
                            <div className="shape-two">
                               <span className="svg-icon"></span>
@@ -46,9 +46,9 @@ const InstructorTwo = ({ style }: StyleType) => {
                   <div className="col-md-6">
                      <div className="instructor__item-two tg-svg" ref={svgIconRef2}>
                         <div className="instructor__thumb-two" style={{marginBottom:"0px"}}>
-                           <Image src={instructor_thumb1} alt="img" />
+                           <Image src={instructor_thumb1} alt="" />
                            <div className="shape-one">
-                              <InjectableSvg src="/assets/img/instructor/instructor_shape01.svg" alt="img" className="injectable" />
+                              <InjectableSvg src="/assets/img/instructor/instructor_shape01.svg" alt="" className="injectable" />
                            </div>
                            <div className="shape-two">
                               <span className="svg-icon"></span>

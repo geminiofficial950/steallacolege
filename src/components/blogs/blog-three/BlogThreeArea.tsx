@@ -3,7 +3,7 @@ import inner_blog_data from "@/data/inner-data/BlogData"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react";
-import ReactPaginate from "react-paginate";
+import ReactPaginate from "@/components/common/AccessiblePaginate";
 
 const BlogThreeArea = () => {
 

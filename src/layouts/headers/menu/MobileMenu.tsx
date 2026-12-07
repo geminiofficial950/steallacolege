@@ -114,7 +114,7 @@ const MobileMenu = () => {
                     <li>
                       <div className="mega-menu-img">
                         <Link href="/courses">
-                          <Image src={icon_1} alt="img" />
+                          <Image src={icon_1} alt="Featured Stella College courses" />
                         </Link>
                       </div>
                     </li>

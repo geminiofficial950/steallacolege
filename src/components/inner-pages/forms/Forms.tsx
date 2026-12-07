@@ -73,7 +73,7 @@ const Forms = () => {
           <div className="col-lg-12">
 
             <div className="event__details-thumb">
-              <Image src={event_details_img1} alt="img" />
+              <Image src={event_details_img1} alt="" />
             </div>
 
             <div className="event__details-content-wrap">
@@ -98,6 +98,7 @@ const Forms = () => {
                         <div key={index} className="col-lg-4 col-md-6 col-12 mb-4">
                           <div className="p-3" style={{ border: "1px solid #ddd", borderRadius: "8px", height: "100%" }}>
                             <iframe
+                              title={`${item.title} (PDF preview)`}
                               src={`${item.src}#toolbar=0&navpanes=0&scrollbar=0`}
                               className="w-100"
                               style={{ height: "350px", border: "1px solid #ddd", borderRadius: "8px" }}
@@ -127,6 +128,7 @@ const Forms = () => {
                         <div key={index} className="col-lg-4 col-md-6 col-12 mb-4">
                           <div className="p-3" style={{ border: "1px solid #ddd", borderRadius: "8px", height: "100%" }}>
                             <iframe
+                              title={`${item.title} (PDF preview)`}
                               src={`${item.src}#toolbar=0&navpanes=0&scrollbar=0`}
                               className="w-100"
                               style={{ height: "350px", border: "1px solid #ddd", borderRadius: "8px" }}

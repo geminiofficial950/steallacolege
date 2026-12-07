@@ -4,7 +4,7 @@ import Image from "next/image";
 import ContentImage from "@/components/common/ContentImage";
 import Link from "next/link";
 import { useState } from "react";
-import ReactPaginate from "react-paginate";
+import ReactPaginate from "@/components/common/AccessiblePaginate";
 // import BlogSidebar from "../blog-common/BlogSidebar";
 
 interface DataType {
@@ -50,7 +50,7 @@ const BlogArea = ({ style_1, limit }: DataType) => {
                         href={`/blog-details/${item.blogId}`}
                         className="shine__animate-link"
                       >
-                        <ContentImage src={item.outsideimage} alt="img" />
+                        <ContentImage src={item.outsideimage} alt={item.title} />
                       </Link>
                     </div>
                     <div className="blog__post-content">

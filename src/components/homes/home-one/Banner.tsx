@@ -6,6 +6,8 @@ import { Swiper, SwiperSlide, useSwiper, useSwiperSlide } from "swiper/react";
 import type { Swiper as SwiperType } from "swiper";
 import { Autoplay, EffectCreative, Pagination } from "swiper/modules";
 import BtnArrow from "@/svg/BtnArrow";
+import { openAccessibilityPanel, useStopMotion } from "@/components/accessibility/a11yPrefs";
+import { Accessibility as AccessibilityIcon } from "lucide-react";
 
 import banner_shape_3 from "@/assets/img/banner/banner_shape01.svg";
 import banner_vr_person from "@/assets/img/banner/banner_vr_person.png";
@@ -219,6 +221,73 @@ const BannerVideoFrame: React.FC<{ title: string; src?: string }> = ({
     </div>
   );
 };
+
+// Slide (last): the website's accessibility features and how to use them. Built on the same
+// creative-slide base as the Disability / Mental Health banners (title, text, button, grid), so it
+// sits with them. One moment: the photo, with the real "Skip to main content" button the site shows
+// after Tab. Keycaps are the signature, used only in the steps. Photo: Pexels (free licence).
+// Styles: globals.css → "Accessibility slide".
+const A11Y_STEPS = [
+  { key: "Tab", text: "Shows a Skip to main content link, then moves through every link and button" },
+  { key: "icon", text: "The accessibility button in the menu opens larger text, contrast and more" },
+  { key: "Esc", text: "Closes any menu or pop-up" },
+] as const;
+
+const AccessibilitySlide = () => (
+  <div className="banner-slide creative-slide creative-slide--a11y">
+    <div className="creative-slide__copy">
+      <p className="a11y-slide__label">
+        <AccessibilityIcon aria-hidden="true" /> Accessibility
+      </p>
+      <h3 className="creative-slide__title">
+        A website <span>everyone</span> can&nbsp;use
+      </h3>
+      <p>Built to the WCAG 2.0 AA standard, so you can use it with a keyboard, a screen reader or larger text</p>
+
+      <ol className="a11y-slide__steps" aria-label="How to use the accessibility features">
+        {A11Y_STEPS.map(({ key, text }) => (
+          <li key={key}>
+            {key === "icon" ? (
+              <span className="a11y-slide__key" aria-label="Accessibility button">
+                <AccessibilityIcon aria-hidden="true" />
+              </span>
+            ) : (
+              <kbd className="a11y-slide__key">{key}</kbd>
+            )}
+            <span>{text}</span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="creative-slide__actions a11y-slide__actions">
+        <button type="button" className="creative-slide__cta" onClick={openAccessibilityPanel}>
+          Open accessibility options <BtnArrow />
+        </button>
+        <Link href="/accessibility" className="a11y-slide__link">
+          Read our statement
+        </Link>
+      </div>
+    </div>
+
+    <div className="a11y-slide__visual" aria-hidden="true">
+      <div className="a11y-slide__photo">
+        <Image
+          src="/assets/bannerImages/accessibility-wheelchair-laptop.jpg"
+          alt=""
+          width={640}
+          height={800}
+          sizes="(max-width: 991px) 80vw, 34vw"
+          loading="eager" /* small (69KB): ready before the slide arrives, so no empty frame */
+        />
+      </div>
+      {/* what the site really shows after Tab: the skip link with its focus ring */}
+      <div className="a11y-slide__skip">
+        <kbd className="a11y-slide__key a11y-slide__key--pressed">Tab</kbd>
+        <span className="a11y-slide__skip-link">Skip to main content</span>
+      </div>
+    </div>
+  </div>
+);
 
 type HeroStyleSlideProps = {
   slideKey: string;
@@ -1095,6 +1164,10 @@ const Banner: React.FC = () => {
     BANNER_DEFAULT_COUNTDOWN_START,
   );
   const [bannerCountdownVersion, setBannerCountdownVersion] = useState(0);
+  // WCAG 2.2.2 Pause, Stop, Hide: the banner changes slides by itself, so visitors can pause it
+  // (button under the slider). Visitors who ask for reduced motion start paused.
+  const [bannerPaused, setBannerPaused] = useState(false);
+  const bannerPausedRef = useRef(false);
   const bannerRef = useRef<HTMLElement | null>(null);
   const swiperRef = useRef<SwiperType | null>(null);
 
@@ -1140,6 +1213,25 @@ const Banner: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setBannerPaused(true);
+  }, []);
+
+  // "Stop animations" in the Accessibility panel pauses the slideshow too
+  const stopMotion = useStopMotion();
+  useEffect(() => {
+    if (stopMotion) setBannerPaused(true);
+  }, [stopMotion]);
+
+  useEffect(() => {
+    bannerPausedRef.current = bannerPaused;
+    const swiper = swiperRef.current;
+    if (bannerPaused) swiper?.autoplay?.stop();
+    // resuming starts a fresh countdown, so the slide doesn't jump the moment play is pressed
+    else resetBannerCountdown();
+  }, [bannerPaused, resetBannerCountdown]);
+
+  useEffect(() => {
+    if (bannerPaused) return; // paused: no countdown, no automatic slide change
     const countdownTimer = window.setTimeout(() => {
       if (bannerCountdown <= 1) {
         advanceBannerSlide();
@@ -1150,7 +1242,7 @@ const Banner: React.FC = () => {
     }, 1000);
 
     return () => window.clearTimeout(countdownTimer);
-  }, [advanceBannerSlide, bannerCountdown, bannerCountdownVersion]);
+  }, [advanceBannerSlide, bannerCountdown, bannerCountdownVersion, bannerPaused]);
 
   useEffect(() => {
     const el = bannerRef.current;
@@ -1166,8 +1258,8 @@ const Banner: React.FC = () => {
 
         if (offscreen) {
           swiper.autoplay.stop();
-        } else {
-          swiper.autoplay.start();
+        } else if (!bannerPausedRef.current) {
+          swiper.autoplay.start(); // stays stopped while the visitor has paused the banner
         }
       },
       { threshold: 0.08 },
@@ -1384,7 +1476,7 @@ const Banner: React.FC = () => {
         ref={bannerRef}
         className={`banner-area banner-bg tg-motion-effects position-relative overflow-hidden${
           bannerOffscreen ? " banner-area--offscreen" : ""
-        }`}
+        }${bannerPaused ? " banner-area--paused" : ""}`}
       >
         <div className="position-absolute top-0 start-0 w-100 h-100" />
 
@@ -1536,12 +1628,38 @@ const Banner: React.FC = () => {
               <EducateExcelSlide onEnquire={handleOpen} />
             </SwiperSlide>
 
+            {/* ── Slide 8 (last): Accessibility: features + how Tab / the accessibility button work ── */}
+            <SwiperSlide>
+              <AccessibilitySlide />
+            </SwiperSlide>
+
+            {/* pause / play for the automatic slide change (WCAG 2.2.2), bottom right of the slider */}
+            <button
+              slot="container-end"
+              type="button"
+              className="banner-autoplay-toggle"
+              aria-pressed={bannerPaused}
+              aria-label={bannerPaused ? "Play banner slideshow" : "Pause banner slideshow"}
+              title={bannerPaused ? "Play slideshow" : "Pause slideshow"}
+              onClick={() => setBannerPaused((paused) => !paused)}
+            >
+              {bannerPaused ? (
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path d="M7 4.5v15l13-7.5z" fill="currentColor" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" />
+                  <rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" />
+                </svg>
+              )}
+            </button>
           </Swiper>
         </div>
 
         <Image
           src={banner_shape_3}
-          alt="shape"
+          alt=""
           className="line-shape"
           loading="lazy"
           fetchPriority="low"

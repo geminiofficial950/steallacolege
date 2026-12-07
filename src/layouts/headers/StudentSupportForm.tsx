@@ -28,6 +28,7 @@ export default function StudentSupportForm({ isOpen, onClose }: StudentSupportFo
 
         <Modal.Body className="p-0" style={{ flex: 1, overflow: "auto" }}>
           <iframe
+            title="Student support form (Google Form)"
             src="https://docs.google.com/forms/d/e/1FAIpQLSeCYq_v25mr9sLUEBb0K2syB1HLLgtyFgLMEAL40OmfttJSTQ/viewform?embedded=true"
             width="100%"
             height="100%"

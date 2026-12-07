@@ -17,7 +17,7 @@ const HomeTwo = () => {
    return (
       <>
          <HeaderTwo />
-         <main className="main-area fix">
+         <main id="main-content" tabIndex={-1} className="main-area fix">
             <Banner />
             <BrandOne style={true} />
             <Feature />

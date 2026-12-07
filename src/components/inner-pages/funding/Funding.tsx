@@ -10,7 +10,7 @@ export default function Funding() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-12 px-4 sm:px-6 lg:px-8" style={{marginTop:"10%", marginLeft:"5%"}}>
       <div className="max-w-5xl mx-auto"> {/* widened container */}
         <div className="event__details-thumb flex justify-center items-center h-full">
-  <Image src={event_details_img1} alt="img" />
+  <Image src={event_details_img1} alt="" />
 </div>
 
         {/* Header */}
@@ -91,7 +91,8 @@ export default function Funding() {
             <p className="text-dark mb-6 fw-bold">
               Kindly call Stella College on{" "}
               <span className="font-semibold text-indigo-600">
-                <a href="tel:1800069877">1800 069 877</a>
+                {/* underlined: colour alone didn't set it apart from the text around it (WCAG 1.4.1) */}
+                <a href="tel:1800069877" style={{ textDecoration: "underline" }}>1800 069 877</a>
               </span>{" "}
               to get your eligibility checked today.
             </p>

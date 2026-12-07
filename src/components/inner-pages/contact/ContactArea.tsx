@@ -50,7 +50,7 @@ const ContactArea = () => {
                   <div className="icon">
                     <InjectableSvg
                       src="assets/img/icons/contact_phone.svg"
-                      alt="img"
+                      alt=""
                       className="injectable"
                     />
                   </div>
@@ -67,7 +67,7 @@ const ContactArea = () => {
                   <div className="icon">
                     <InjectableSvg
                       src="assets/img/icons/emial.svg"
-                      alt="img"
+                      alt=""
                       className="injectable"
                     />
                   </div>

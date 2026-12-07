@@ -32,7 +32,7 @@ const FaqArea = () => {
                            style={{ objectFit: "cover", objectPosition: "center top", transform: "none" }}
                         />
                         <div className="shape-one">
-                           <InjectableSvg src="/assets/img/others/faq_shape01.svg" className="injectable tg-motion-effects4" alt="img" />
+                           <InjectableSvg src="/assets/img/others/faq_shape01.svg" className="injectable tg-motion-effects4" alt="" />
                         </div>
                      </div>
                   </div>

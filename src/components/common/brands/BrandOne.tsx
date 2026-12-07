@@ -3,6 +3,7 @@
 import Image, { StaticImageData } from "next/image";
 import Marquee from "react-fast-marquee";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useStopMotion } from "@/components/accessibility/a11yPrefs";
 
 // trimmed copy: the original file has more than half its area as empty margin, so the logo read tiny
 import brand_1 from "@/assets/img/brands/1-and-all-care-trimmed.png";
@@ -22,6 +23,22 @@ import star from "@/assets/img/icons/brand_star.svg";
 // Google Workspace for Education (replaces the plain Google Workspace logo, googla.jpg)
 import brand_10 from "@/assets/img/brands/google-workspace-education.png";
 import brand_11 from "@/assets/img/brands/microsoft.webp";
+
+// alt text: each logo's organisation (WCAG 1.1.1 — it was "brand" for every logo)
+const BRAND_NAMES = new Map<StaticImageData, string>([
+  [brand_1, "1 and All Care"],
+  [brand_3, "Gluten Free 4U"],
+  [brand_4, "Saizeriya"],
+  [brand_5, "JBS"],
+  [brand_6, "Premcar"],
+  [brand_7, "The Product Makers"],
+  [brand_12, "ITECA member"],
+  [brand_13, "NotebookLM"],
+  [brand_14, "UNiDAYS"],
+  [brand_15, "RCA Australia"],
+  [brand_10, "Google Workspace for Education"],
+  [brand_11, "Microsoft"],
+]);
 
 // very wide logos read too small in the 120px box, so they get a wider one (same height)
 const WIDE_LOGOS = new Set<StaticImageData>([brand_10, brand_13]);
@@ -95,6 +112,19 @@ const BrandOne = ({ style, compact = false }: StyleType) => {
   // same space on both sides of every star; the default keeps the original look on other pages
   const brandRef = useRef<HTMLDivElement | null>(null);
   const [marqueePlaying, setMarqueePlaying] = useState(true);
+  // WCAG 2.2.2: the strip scrolls forever, so visitors can pause it (button at its right end);
+  // reduced-motion visitors start paused
+  const [userPaused, setUserPaused] = useState(false);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setUserPaused(true);
+  }, []);
+
+  // "Stop animations" in the Accessibility panel pauses the logos too
+  const stopMotion = useStopMotion();
+  useEffect(() => {
+    if (stopMotion) setUserPaused(true);
+  }, [stopMotion]);
 
   useEffect(() => {
     const el = brandRef.current;
@@ -113,8 +143,11 @@ const BrandOne = ({ style, compact = false }: StyleType) => {
     <>
       <div
         ref={brandRef}
+        role="region"
+        aria-label="Our industry partners"
         className={`brand-area ${style ? "brand-area-two" : ""}${compact ? " brand-area--compact" : ""}`}
         style={{
+          position: "relative",
           backgroundColor: "#ffffff",
           padding: compact ? "4px 0" : "14px 0",
           ...(compact ? COMPACT_STRIP_VARS : null),
@@ -123,7 +156,7 @@ const BrandOne = ({ style, compact = false }: StyleType) => {
         <div className="container-fluid">
           <Marquee
             className="marquee_mode"
-            play={marqueePlaying}
+            play={marqueePlaying && !userPaused}
             pauseOnHover={false}
             speed={40} // ⭐ smoother loop speed
             gradient={false} // ⭐ makes it continuous loop with no fade
@@ -141,7 +174,7 @@ const BrandOne = ({ style, compact = false }: StyleType) => {
               >
                 <Image
                   src={item}
-                  alt="brand"
+                  alt={BRAND_NAMES.get(item) ?? "Partner logo"}
                   className={`brand__logo${WIDE_LOGOS.has(item) ? " brand__logo--wide" : ""}${compact && item === brand_13 ? " brand__logo--notebooklm" : ""}`}
                   width={compact ? item.width : WIDE_LOGOS.has(item) ? 260 : 120}
                   height={compact ? item.height : WIDE_LOGOS.has(item) ? 72 : 60}
@@ -183,6 +216,26 @@ const BrandOne = ({ style, compact = false }: StyleType) => {
             ))}
           </Marquee>
         </div>
+        {/* same look as the banner's pause button (globals.css → .banner-autoplay-toggle) */}
+        <button
+          type="button"
+          className="banner-autoplay-toggle brand-autoplay-toggle"
+          aria-pressed={userPaused}
+          aria-label={userPaused ? "Play partner logos" : "Pause partner logos"}
+          title={userPaused ? "Play logos" : "Pause logos"}
+          onClick={() => setUserPaused((paused) => !paused)}
+        >
+          {userPaused ? (
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <path d="M7 4.5v15l13-7.5z" fill="currentColor" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" />
+              <rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" />
+            </svg>
+          )}
+        </button>
       </div>
     </>
   );

@@ -293,8 +293,8 @@ const BlogSidebar = ({ style_1, articles }: styleType) => {
                 <form onSubmit={handleSubmit} style={{ padding: "20px 24px" }}>
                   <div className="row g-3">
                     <div className="col-12">
-                      <label className="form-label">Full name</label>
-                      <input
+                      <label className="form-label" htmlFor="blog-enquiry-full-name">Full name</label>
+                      <input id="blog-enquiry-full-name"
                         type="text"
                         className="form-control"
                         name="fullName"
@@ -310,8 +310,8 @@ const BlogSidebar = ({ style_1, articles }: styleType) => {
                       )}
                     </div>
                     <div className="col-12 col-md-6">
-                      <label className="form-label">Email</label>
-                      <input
+                      <label className="form-label" htmlFor="blog-enquiry-email">Email</label>
+                      <input id="blog-enquiry-email"
                         type="email"
                         className="form-control"
                         name="email"
@@ -327,8 +327,8 @@ const BlogSidebar = ({ style_1, articles }: styleType) => {
                       )}
                     </div>
                     <div className="col-12 col-md-6">
-                      <label className="form-label">Postcode</label>
-                      <input
+                      <label className="form-label" htmlFor="blog-enquiry-postcode">Postcode</label>
+                      <input id="blog-enquiry-postcode"
                         type="text"
                         className="form-control"
                         name="postcode"
@@ -344,8 +344,8 @@ const BlogSidebar = ({ style_1, articles }: styleType) => {
                       )}
                     </div>
                     <div className="col-12">
-                      <label className="form-label">Phone number</label>
-                      <input
+                      <label className="form-label" htmlFor="blog-enquiry-phone-number">Phone number</label>
+                      <input id="blog-enquiry-phone-number"
                         ref={phoneInputRef}
                         type="tel"
                         className="form-control"

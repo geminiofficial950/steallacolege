@@ -31,7 +31,10 @@ const HomeOne = () => {
         <BrandOne compact />
         {/* <Categories /> */}
         <Gallery />
-        <CourseArea />
+        {/* homepage: "Skip to main content" jumps straight to the courses, past the banners */}
+        <div id="main-content" tabIndex={-1}>
+          <CourseArea />
+        </div>
         <Newsletter />
         <About />
         {/* <Instructor /> */}

@@ -160,7 +160,7 @@
       & .nav-item {
         & .nav-link {
           font-weight: var(--tg-fw-medium);
-          color: #7f7e97;
+          color: #5f5e73; // was #7f7e97 (3.7:1), below WCAG AA
           padding: 0 0;
           border: none;
           position: relative;
@@ -694,7 +694,7 @@
       }
       &-four {
         & .avg-rating {
-          color: #7f7e97;
+          color: #5f5e73; // was #7f7e97 (3.7:1), below WCAG AA
           font-size: 14px;
           line-height: 1;
           & i {
@@ -1000,7 +1000,7 @@
       }
     }
     & .avg-rating {
-      color: #7f7e97;
+      color: #5f5e73; // was #7f7e97 (3.7:1), below WCAG AA
       font-size: 14px;
       line-height: 1;
       & i {
@@ -1863,7 +1863,7 @@
         justify-content: flex-start;
         gap: 15px;
         & .avg-rating {
-          color: #7f7e97;
+          color: #5f5e73; // was #7f7e97 (3.7:1), below WCAG AA
           font-size: 14px;
           line-height: 1;
           & i {
@@ -1911,7 +1911,7 @@
         flex-wrap: wrap;
         margin-bottom: 45px;
         & li {
-          color: #7f7e97;
+          color: #5f5e73; // was #7f7e97 (3.7:1), below WCAG AA
           position: relative;
           @include flexbox();
           align-items: center;
@@ -2555,9 +2555,9 @@
   & .btn {
     background: transparent;
     border: 1px solid #7f7e97;
-    color: #7f7e97;
+    color: #5f5e73; // was #7f7e97 (3.7:1), below WCAG AA
     & svg {
-      color: #7f7e97;
+      color: #5f5e73; // was #7f7e97 (3.7:1), below WCAG AA
     }
     &:hover {
       background: var(--tg-theme-primary);
@@ -2638,7 +2638,7 @@
       cursor: pointer;
 
       span {
-        color: #8A94A6;
+        color: #5f6b7e; // was #8A94A6: 2.85:1 on the #f7f7f9 sidebar, below WCAG AA 4.5:1
         white-space: nowrap;
       }
     }
