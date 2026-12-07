@@ -467,7 +467,7 @@
                 }
                 & .nav-link {
                     font-weight: var(--tg-fw-medium);
-                    color: #7F7E97;
+                    color: #5f5e73; // was #7f7e97 (3.7:1), below WCAG AA
                     border: none;
                     position: relative;
                     background: transparent;

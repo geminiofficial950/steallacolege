@@ -408,6 +408,7 @@ export default function TopCourseAustralia() {
             <input
               className="apply-field form-control"
               type="text"
+              aria-label="Full name"
               placeholder="Full Name"
               required
               value={formData.user_name}
@@ -417,6 +418,7 @@ export default function TopCourseAustralia() {
             <input
               className="apply-field form-control"
               type="email"
+              aria-label="Email"
               placeholder="Email"
               required
               value={formData.user_email}
@@ -426,6 +428,7 @@ export default function TopCourseAustralia() {
             <input
               className="apply-field form-control"
               type="text"
+              aria-label="Phone number"
               placeholder="Phone Number"
               required
               value={formData.user_phone}
@@ -434,6 +437,7 @@ export default function TopCourseAustralia() {
  <input
               className="apply-field form-control"
               type="text"
+              aria-label="Postcode"
               placeholder="PostCode"
               required
               value={formData.postcode}

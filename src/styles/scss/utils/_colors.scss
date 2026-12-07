@@ -1,6 +1,6 @@
 $colors: (
     body: (
-        color: #6D6C80,
+        color: #5F5E73, // was #6D6C80: 4.2:1 on light grey panels (WCAG AA needs 4.5:1)
     ),
     heading: (
         color: #161439,
@@ -26,7 +26,7 @@ $colors: (
         color-white: #fff,
         color-gray: #F7F7F9,
         color-gray-2: #EFEEFE,
-        color-gray-3: #7F7E97,
+        color-gray-3: #5F5E73, // was #7F7E97: 3.7:1 for dates and meta text, below WCAG AA
         color-gray-4: #ACAACC,
         color-gray-5: #B2BBCC,
         color-gray-6: #d7d7df,

@@ -28,6 +28,22 @@ const CourseDetailsArea = ({ single_course }: any) => {
     setActiveTab(index);
   };
 
+  // WCAG 2.1.1: inactive tabs are out of the Tab order (tabIndex -1), so arrow keys / Home / End move
+  // between tabs, as in the standard ARIA tabs pattern
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number, count: number) => {
+    const keys: Record<string, number> = {
+      ArrowRight: (index + 1) % count,
+      ArrowLeft: (index - 1 + count) % count,
+      Home: 0,
+      End: count - 1,
+    };
+    if (!(e.key in keys)) return;
+    e.preventDefault();
+    const next = keys[e.key];
+    setActiveTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  };
+
   const courseId = single_course?.courseId;
   const course = single_course?.course; // full course document from MongoDB
   const isNationallyRecognised =
@@ -91,6 +107,7 @@ const CourseDetailsArea = ({ single_course }: any) => {
                         <button
                           className={`nav-link ${isActive ? "active" : ""}`}
                           onClick={() => handleTabClick(index)}
+                          onKeyDown={(e) => handleTabKeyDown(e, index, tabTitle.length)}
                           role="tab"
                           aria-selected={isActive}
                           aria-controls={`panel-${index}`}
@@ -107,25 +124,25 @@ const CourseDetailsArea = ({ single_course }: any) => {
                 <div className="tab-content" id="myTabContent">
                   <div
                     className={`tab-pane fade ${activeTab === 0 ? "show active" : ""}`}
-                    id="overview-tab-pane"
+                    id="panel-0"
                     role="tabpanel"
-                    aria-labelledby="overview-tab"
+                    aria-labelledby="tab-0"
                   >
                     <Overview course={course} />
                   </div>
                   <div
                     className={`tab-pane fade ${activeTab === 1 ? "show active" : ""}`}
-                    id="curriculum-tab-pane"
+                    id="panel-1"
                     role="tabpanel"
-                    aria-labelledby="curriculum-tab"
+                    aria-labelledby="tab-1"
                   >
                     <Curriculum course={course} />
                   </div>
                   <div
                     className={`tab-pane fade ${activeTab === 2 ? "show active" : ""}`}
-                    id="Entry Requirement-tab-pane"
+                    id="panel-2"
                     role="tabpanel"
-                    aria-labelledby="Entry Requirement-tab"
+                    aria-labelledby="tab-2"
                   >
                     <Instructors course={course} />
                   </div>

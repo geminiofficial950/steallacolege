@@ -15,7 +15,7 @@ const BlogDetailsArea = () => {
                <div className="col-xl-9 col-lg-8">
                   <div className="blog__details-wrapper">
                      <div className="blog__details-thumb">
-                        <Image src={blog_img1} alt="img" />
+                        <Image src={blog_img1} alt="" />
                      </div>
                      <div className="blog__details-content">
                         <div className="blog__post-meta">

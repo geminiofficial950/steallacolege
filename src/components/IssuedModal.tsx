@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useApp } from '@/context/AppContext';
 import type { Credential } from '@/types';
 
@@ -11,6 +12,16 @@ function getVerifyUrl(id: string): string {
 export default function IssuedModal() {
   const { issuedModal, setIssuedModal, showToast } = useApp();
   const { open, cred } = issuedModal;
+
+  // Escape closes the dialog (WCAG 2.1.1)
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIssuedModal({ open: false, cred: null });
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, setIssuedModal]);
 
   if (!cred) return null;
 
@@ -38,10 +49,12 @@ export default function IssuedModal() {
       className={`modal-overlay ${open ? 'open' : ''}`}
       onClick={(e) => e.target === e.currentTarget && close()}
     >
-      <div className="modal">
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="issued-modal-title">
         <div className="modal-head">
-          <div className="modal-title">✦ Credential issued!</div>
-          <button className="modal-close" onClick={close}>✕</button>
+          <div className="modal-title" id="issued-modal-title">✦ Credential issued!</div>
+          <button type="button" className="modal-close" onClick={close} aria-label="Close">
+            <span aria-hidden="true">✕</span>
+          </button>
         </div>
 
         <div className="modal-body">

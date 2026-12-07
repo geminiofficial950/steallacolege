@@ -15,7 +15,7 @@ const AboutUs = () => {
    return (
       <>
          <HeaderOne />
-         <main className="main-area fix">
+         <main id="main-content" tabIndex={-1} className="main-area fix">
             <BreadcrumbOne title="Who We Are" sub_title="About Us" />
             <About />
             <BrandOne />

@@ -17,7 +17,7 @@ const About = () => {
           <div className="row align-items-center justify-content-center">
             <div className="col-lg-6 col-md-9">
               <div className="about__images-three tg-svg" ref={svgIconRef}>
-                <Image src={about_img} alt="img" />
+                <Image src={about_img} alt="Three smiling students standing together" />
                 <span className="svg-icon" id="about-svg"></span>
               </div>
             </div>

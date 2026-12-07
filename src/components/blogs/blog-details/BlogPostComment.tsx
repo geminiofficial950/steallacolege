@@ -15,7 +15,7 @@ const BlogPostComment = () => {
                <li>
                   <div className="comments-box">
                      <div className="comments-avatar">
-                        <Image src={blog_details_img1} alt="img" />
+                        <Image src={blog_details_img1} alt="Commenter" />
                      </div>
                      <div className="comments-text">
                         <div className="avatar-name">
@@ -32,7 +32,7 @@ const BlogPostComment = () => {
                <li>
                   <div className="comments-box">
                      <div className="comments-avatar">
-                        <Image src={blog_details_img2} alt="img" />
+                        <Image src={blog_details_img2} alt="Commenter" />
                      </div>
                      <div className="comments-text">
                         <div className="avatar-name">

@@ -34,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/placement",
     "/terms-of-use",
     "/privacy-policy",
+    "/accessibility",
   ].map((path) => ({
     url: safeAbsoluteUrl(path.endsWith("/") ? path : `${path}/`),
     lastModified: now,

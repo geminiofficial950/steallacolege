@@ -13,6 +13,7 @@ import Toast from "@/components/Toast";
 import IssuedModal from "@/components/IssuedModal";
 import DownloadModal from "@/components/DownloadModal";
 import FloatingCall from "@/components/common/FloatingCall";
+import { A11Y_BOOT_SCRIPT } from "@/components/accessibility/a11yBoot";
 import { ContentProvider } from "@/context/ContentContext";
 import { getBlogSummaries, getCourseCards } from "@/lib/content";
 import "@/styles/globals.css";
@@ -108,6 +109,8 @@ export default async function RootLayout({
   return (
     <html lang="en-AU" suppressHydrationWarning={isDev}>
       <head>
+        {/* visitor's saved accessibility settings, applied before first paint (no flash) */}
+        <script dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" />
@@ -139,6 +142,11 @@ export default async function RootLayout({
         suppressHydrationWarning
         className={`${inter.className} ${poppins.className}`}
       >
+        {/* WCAG 2.4.1 Bypass Blocks: first focusable element on every page; hidden until focused.
+            Every page's <main> has id="main-content" (styles in globals.css → .skip-link) */}
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         {GA_ID && (
           <>
             <Script

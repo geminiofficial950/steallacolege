@@ -15,7 +15,7 @@ const RegistrationArea = () => {
                      <p>Hey there! Ready to join the party? We just need a few details from you to get <br /> started. Let&apos;s do this!</p>
                      <div className="account__social">
                         <Link href="#" className="account__social-btn">
-                           <Image src={icon} alt="img" />
+                           <Image src={icon} alt="" />
                            Continue with google
                         </Link>
                      </div>

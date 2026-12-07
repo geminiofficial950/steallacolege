@@ -7,7 +7,7 @@ const CourseDetails = () => {
    return (
       <>
          <HeaderOne />
-         <main className="main-area fix">
+         <main id="main-content" tabIndex={-1} className="main-area fix">
             <BreadcrumbTwo title="Resolving Conflicts Between Designers And Engineers" sub_title="Courses" />
             <CourseDetailsArea />
          </main>

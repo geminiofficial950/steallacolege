@@ -7,7 +7,7 @@ const BlogAuthor = () => {
    return (
       <div className="blog__post-author">
          <div className="blog__post-author-thumb">
-            <Link href="#"><Image src={img} alt="img" /></Link>
+            <Image src={img} alt="Blog author" />
          </div>
          <div className="blog__post-author-content">
             <span className="designation">Author</span>

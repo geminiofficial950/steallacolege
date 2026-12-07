@@ -35,11 +35,11 @@ const BreadcrumbTwo = ({ title, sub_title }: StyleType) => {
             </div>
          </div>
          <div className="breadcrumb__shape-wrap">
-            <Image src={shape_1} alt="img" className="alltuchtopdown" />
-            <Image src={shape_2} alt="img" data-aos="fade-right" data-aos-delay="300" />
-            <Image src={shape_3} alt="img" data-aos="fade-up" data-aos-delay="400" />
-            <Image src={shape_4} alt="img" data-aos="fade-down-left" data-aos-delay="400" />
-            <Image src={shape_5} alt="img" data-aos="fade-left" data-aos-delay="400" />
+            <Image src={shape_1} alt="" className="alltuchtopdown" />
+            <Image src={shape_2} alt="" data-aos="fade-right" data-aos-delay="300" />
+            <Image src={shape_3} alt="" data-aos="fade-up" data-aos-delay="400" />
+            <Image src={shape_4} alt="" data-aos="fade-down-left" data-aos-delay="400" />
+            <Image src={shape_5} alt="" data-aos="fade-left" data-aos-delay="400" />
          </div>
       </div>
    )

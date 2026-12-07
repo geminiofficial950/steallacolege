@@ -24,33 +24,33 @@ const EventDetailsSidebar = () => {
                   <h3 className="title">Event Information:</h3>
                   <ul className="list-wrap">
                      <li>
-                        <Image src={event_details_img1} alt="img" className="injectable" />
+                        <Image src={event_details_img1} alt="" className="injectable" />
                         <InjectableSvg src="/assets/img/icons/calendar.svg" alt="Facebook" />
                         Date
                         <span>26/08/2024</span>
                      </li>
                      <li>
-                        <Image src={event_details_img2} alt="img" className="injectable" />
+                        <Image src={event_details_img2} alt="" className="injectable" />
                         Start Time
                         <span>10.00am</span>
                      </li>
                      <li>
-                        <Image src={event_details_img3} alt="img" className="injectable" />
+                        <Image src={event_details_img3} alt="" className="injectable" />
                         Topics
                         <span>12</span>
                      </li>
                      <li>
-                        <Image src={event_details_img4} alt="img" className="injectable" />
+                        <Image src={event_details_img4} alt="" className="injectable" />
                         Quizzes
                         <span>145</span>
                      </li>
                      <li>
-                        <Image src={event_details_img5} alt="img" className="injectable" />
+                        <Image src={event_details_img5} alt="" className="injectable" />
                         Certifications
                         <span>Yes</span>
                      </li>
                      <li>
-                        <Image src={event_details_img6} alt="img" className="injectable" />
+                        <Image src={event_details_img6} alt="" className="injectable" />
                         Total Seat
                         <span>300</span>
                      </li>
@@ -58,16 +58,16 @@ const EventDetailsSidebar = () => {
                </div>
                <div className="courses__payment">
                   <h3 className="title">Secure Payment:</h3>
-                  <Image src={event_details_img7} alt="img" />
+                  <Image src={event_details_img7} alt="Accepted payment methods" />
                </div>
                <div className="courses__details-social">
                   <h3 className="title">Share this course:</h3>
                   <ul className="list-wrap">
-                     <li><Link href="#"><i className="fab fa-facebook-f"></i></Link></li>
-                     <li><Link href="#"><i className="fab fa-twitter"></i></Link></li>
-                     <li><Link href="#"><i className="fab fa-whatsapp"></i></Link></li>
-                     <li><Link href="#"><i className="fab fa-instagram"></i></Link></li>
-                     <li><Link href="#"><i className="fab fa-youtube"></i></Link></li>
+                     <li><Link href="#" aria-label="Share on Facebook"><i className="fab fa-facebook-f" aria-hidden="true"></i></Link></li>
+                     <li><Link href="#" aria-label="Share on Twitter"><i className="fab fa-twitter" aria-hidden="true"></i></Link></li>
+                     <li><Link href="#" aria-label="Share on WhatsApp"><i className="fab fa-whatsapp" aria-hidden="true"></i></Link></li>
+                     <li><Link href="#" aria-label="Share on Instagram"><i className="fab fa-instagram" aria-hidden="true"></i></Link></li>
+                     <li><Link href="#" aria-label="Share on YouTube"><i className="fab fa-youtube" aria-hidden="true"></i></Link></li>
                   </ul>
                </div>
                <div className="courses__details-enroll">
@@ -81,7 +81,7 @@ const EventDetailsSidebar = () => {
             <div className="event__map">
                <h4 className="title">Map</h4>
                <div className="map">
-                  <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d48409.69813174607!2d-74.05163325136718!3d40.68264649999998!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c25bae694479a3%3A0xb9949385da52e69e!2sBarclays%20Center!5e0!3m2!1sen!2sbd!4v1684309529719!5m2!1sen!2sbd" style={{ border: "0" }} allowFullScreen={true} loading="lazy" referrerPolicy="no-referrer-when-downgrade"></iframe>
+                  <iframe title="Event location map" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d48409.69813174607!2d-74.05163325136718!3d40.68264649999998!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c25bae694479a3%3A0xb9949385da52e69e!2sBarclays%20Center!5e0!3m2!1sen!2sbd!4v1684309529719!5m2!1sen!2sbd" style={{ border: "0" }} allowFullScreen={true} loading="lazy" referrerPolicy="no-referrer-when-downgrade"></iframe>
                </div>
             </div>
          </div>

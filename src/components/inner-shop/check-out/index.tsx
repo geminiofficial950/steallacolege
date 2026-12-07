@@ -7,7 +7,7 @@ const CheckOut = () => {
    return (
       <>
          <HeaderOne />
-         <main className="main-area fix">
+         <main id="main-content" tabIndex={-1} className="main-area fix">
             <BreadcrumbOne title="check-out" sub_title="check-out" />
             <CheckOutArea />
          </main>

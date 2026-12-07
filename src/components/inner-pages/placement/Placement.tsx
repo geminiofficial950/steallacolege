@@ -32,7 +32,7 @@ const Placement = () => {
                 </p>
 
                 {/* Placement Table */}
-                <div className="table-responsive my-4">
+                <div className="table-responsive my-4" tabIndex={0} role="region" aria-label="Placement details table">
                   <table className="table table-bordered table-striped placement-hours-table">
                     <thead className="table-dark">
                       <tr>

@@ -3,7 +3,7 @@ import inner_event_data from "@/data/inner-data/InnerEvent"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
-import ReactPaginate from "react-paginate"
+import ReactPaginate from "@/components/common/AccessiblePaginate";
 
 const EventArea = () => {
 
@@ -29,7 +29,7 @@ const EventArea = () => {
                      <div key={item.id} className="col-xl-3 col-lg-4 col-md-6">
                         <div className="event__item shine__animate-item">
                            <div className="event__item-thumb">
-                              <Link href="/events-details" className="shine__animate-link"><Image src={item.thumb} alt="img" /></Link>
+                              <Link href="/events-details" className="shine__animate-link"><Image src={item.thumb} alt={item.title} /></Link>
                            </div>
                            <div className="event__item-content">
                               {/* <span className="date">{item.date}</span> */}

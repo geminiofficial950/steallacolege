@@ -133,7 +133,7 @@ export default async function CourseDetailsPage({ params }: PageProps) {
   };
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       <CourseDetailsArea single_course={courseData} />
     </main>

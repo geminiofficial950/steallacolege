@@ -756,3 +756,794 @@ main.home-one-compact > div > section.faq__area:not(.gallery__area) {
     height: 18px !important;
   }
 }
+
+/* ───────────────────────── Accessibility (WCAG 2.0 AA) ───────────────────────── */
+
+/* 2.4.1 Bypass Blocks: "Skip to main content" (layout.tsx), off-screen until it gets keyboard focus */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100000; /* above the fixed header (9999) and the Christmas snow (9990) */
+  padding: 12px 20px;
+  border-radius: 8px;
+  background: #fcc31f;
+  color: #161439;
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform 0.15s ease;
+}
+.skip-link:focus {
+  transform: translateY(0);
+  color: #161439;
+  outline: 3px solid #161439 !important;
+  outline-offset: 2px;
+}
+/* the skip target takes focus programmatically only; no ring around the whole page */
+#main-content:focus {
+  outline: none;
+}
+
+/* 2.4.7 Focus Visible: the theme removes outlines in many places (main.css), so keyboard users
+   couldn't see where they were. A clear ring for keyboard focus only (:focus-visible — mouse clicks
+   don't show it). Violet on light sections; gold on the navy header and footer. */
+:focus-visible {
+  outline: 3px solid #5751e1 !important;
+  outline-offset: 2px !important;
+}
+.header-one :focus-visible,
+.tg-header__area :focus-visible,
+footer :focus-visible,
+.newsletter__area :focus-visible {
+  outline-color: #fcc31f !important;
+}
+
+/* 2.2.2 / 2.3: visitors who ask their system for less motion get (almost) none — carousels still
+   change slides, but without sliding/fading animations, and looping decorations stop */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 1.3.1 / 3.3.2: visually hidden but read by screen readers (labels for inputs that show a
+   placeholder only) */
+.visually-hidden-a11y {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Banner pause / play (Banner.tsx, WCAG 2.2.2): small round button at the bottom right of the slider,
+   level with the pagination dots */
+.banner-autoplay-toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 2px;
+  z-index: 20;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(22, 20, 57, 0.25);
+  background: #fff;
+  color: #161439;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(22, 20, 57, 0.15);
+}
+.banner-autoplay-toggle:hover {
+  background: #161439;
+  color: #fff;
+}
+/* logo strip's pause button: vertically centred at the right end of the strip */
+.brand-autoplay-toggle {
+  top: 50%;
+  bottom: auto;
+  right: 8px;
+  transform: translateY(-50%);
+}
+
+/* 1.4.1 Use of Colour: links inside running text (blog posts, legal and accessibility pages) were
+   set apart by colour alone — underline them */
+.blog__details-content p a,
+.blog__details-content li a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* 1.4.3 Contrast: the grey "Last updated" / meta line was 3.67:1 on the cream background */
+.courses__details-meta .list-wrap li,
+.courses__details-meta .list-wrap li span {
+  color: #5c5b70;
+}
+
+/* 2.1.1 Keyboard: desktop dropdowns (Student Hub, Corporate Hub…) only opened on mouse hover, and a
+   hidden dropdown's links can't take focus, so keyboard users never reached those pages. Keyboard
+   focus on the menu item (or inside its dropdown) now opens it the same way hover does. */
+.tgmenu__navbar-wrap ul li:focus-within > .sub-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1);
+}
+
+/* 2.2.2 Pause, Stop, Hide: the "New" menu badge blinked forever. Blinking past 5 seconds needs a way
+   to stop it, so it now blinks 4 times (4 seconds) and then stays on. */
+.blink-badge {
+  animation-iteration-count: 4 !important;
+}
+
+/* 2.2.2: pausing the banner also freezes the looping animations inside its slides (floating figures,
+   pulsing icons, icon swaps), not just the slide change */
+.banner-area--paused *,
+.banner-area--paused *::before,
+.banner-area--paused *::after {
+  animation-play-state: paused !important;
+}
+
+/* 2.2.2: the floating call button's ring and pulse looped forever; they now run twice (about 5
+   seconds) to draw the eye once, then rest */
+.floating-call__icon,
+.floating-call__pulse {
+  animation-iteration-count: 2 !important;
+}
+
+/* 1.4.3 Contrast: the current / hovered top-level menu item turned brand violet (#5751e1), only 3.07:1
+   on the navy bar. Gold (the header's accent) instead; links inside the white dropdowns keep violet. */
+.header-one-bar .tgmenu__navbar-wrap > ul > li.active > div > a,
+.header-one-bar .tgmenu__navbar-wrap > ul > li:hover > div > a,
+.header-one-bar .tgmenu__navbar-wrap > ul > li:focus-within > div > a {
+  color: #fcc31f;
+}
+
+/* 1.4.1 Use of Colour: links inside page text (Student Hub pages, course descriptions) were set apart
+   by colour alone */
+.event__details-content p a:not(.btn),
+.event__details-content li a:not(.btn),
+.course-description-content a:not(.btn) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* the logos scroll in the space left of the pause button, so the button never sits on a logo */
+.brand-area:has(.brand-autoplay-toggle) > .container-fluid {
+  padding-right: 52px;
+}
+
+/* footer Terms / Privacy / Accessibility: each link on one line; if they don't fit side by side they
+   wrap as whole links (the third link made "Terms of Use" break in two on desktop) */
+.footer__bottom .footer__bottom-menu .list-wrap {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.footer__bottom .footer__bottom-menu .list-wrap li a {
+  white-space: nowrap;
+}
+
+/* ───────────── Accessibility panel (AccessibilityPanel.tsx) ───────────── */
+
+/* navbar button: the round header icon, with the accessibility figure in gold so it stands out */
+.a11y-nav-btn svg {
+  color: #fcc31f;
+  width: 22px;
+  height: 22px;
+}
+
+.a11y-panel-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10050; /* above the header (9999), the snow (9990) and the skip link stays above (100000) */
+  visibility: hidden;
+  pointer-events: none;
+}
+.a11y-panel-root.is-open {
+  visibility: visible;
+  pointer-events: auto;
+}
+.a11y-panel-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 8, 30, 0.55);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.a11y-panel-root.is-open .a11y-panel-backdrop {
+  opacity: 1;
+}
+.a11y-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  box-shadow: -12px 0 40px rgba(10, 8, 30, 0.25);
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.a11y-panel-root.is-open .a11y-panel {
+  transform: translateX(0);
+}
+.a11y-panel__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px 20px 18px;
+  background: #161439;
+  color: #fff;
+}
+.a11y-panel__badge {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fcc31f;
+  color: #161439;
+}
+.a11y-panel__badge svg {
+  width: 26px;
+  height: 26px;
+}
+.a11y-panel__title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  line-height: 1.25;
+  color: #fff;
+}
+.a11y-panel__desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #d7d6ea;
+}
+.a11y-panel__close {
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.a11y-panel__close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.a11y-panel__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+.a11y-panel__group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #161439;
+  margin-bottom: 10px;
+}
+.a11y-panel__group-head svg {
+  width: 20px;
+  height: 20px;
+  color: #5751e1;
+}
+.a11y-panel__sizes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.a11y-panel__size {
+  height: 46px;
+  border-radius: 10px;
+  border: 2px solid #e3e2ee;
+  background: #f7f7fb;
+  color: #161439;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+.a11y-panel__size:nth-child(2) { font-size: 19px; }
+.a11y-panel__size:nth-child(3) { font-size: 22px; }
+.a11y-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.a11y-panel__tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 12px 12px;
+  min-height: 112px;
+  border-radius: 12px;
+  border: 2px solid #e3e2ee;
+  background: #f7f7fb;
+  color: #161439;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.a11y-panel__tile svg {
+  width: 24px;
+  height: 24px;
+  color: #5751e1;
+  margin-bottom: 4px;
+}
+.a11y-panel__tile-label {
+  font-weight: 700;
+  font-size: 14.5px;
+  line-height: 1.25;
+}
+.a11y-panel__tile-hint {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #5f5e73;
+}
+.a11y-panel__tile-state {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #e3e2ee;
+  color: #3d3c52;
+}
+.a11y-panel__size:hover,
+.a11y-panel__tile:hover {
+  border-color: #b9b6f2;
+}
+.a11y-panel__size[aria-pressed="true"],
+.a11y-panel__tile[aria-pressed="true"] {
+  border-color: #5751e1;
+  background: #efeefe;
+}
+.a11y-panel__tile[aria-pressed="true"] .a11y-panel__tile-state {
+  background: #5751e1;
+  color: #fff;
+}
+.a11y-panel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px 18px;
+  border-top: 1px solid #ecebf3;
+}
+.a11y-panel__reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #c9c7dc;
+  background: #fff;
+  color: #161439;
+  font-weight: 600;
+  cursor: pointer;
+}
+.a11y-panel__reset svg {
+  width: 16px;
+  height: 16px;
+}
+.a11y-panel__reset:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.a11y-panel__link {
+  font-size: 14px;
+  font-weight: 600;
+  color: #4a44c9;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ───── what each panel setting does (classes on <html>, set by a11yPrefs.ts) ───── */
+
+/* bigger text: the page content and footer scale up; the navbar keeps its size so it still fits */
+html.a11y-text-1 main,
+html.a11y-text-1 footer {
+  zoom: 1.12;
+}
+html.a11y-text-2 main,
+html.a11y-text-2 footer {
+  zoom: 1.25;
+}
+
+/* high contrast: stronger colours across the whole page (on <html>, so fixed elements keep working) */
+html.a11y-contrast {
+  filter: contrast(1.3) saturate(1.1);
+}
+
+/* underline every link */
+html.a11y-links a:not(.btn):not([class*="btn"]) {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+/* plain, very readable font (icon fonts keep theirs) */
+html.a11y-font body,
+html.a11y-font body *:not(i):not(svg):not(svg *):not([class^="fa"]):not([class*=" fa"]):not([class*="flaticon"]) {
+  font-family: Verdana, Tahoma, Arial, sans-serif !important;
+}
+
+/* more space between lines, letters and words (WCAG 1.4.12 values) */
+html.a11y-spacing p,
+html.a11y-spacing li,
+html.a11y-spacing dd,
+html.a11y-spacing blockquote {
+  line-height: 1.8 !important;
+  letter-spacing: 0.04em !important;
+  word-spacing: 0.12em !important;
+}
+
+/* stop animations: CSS motion off (the slideshow, logo strip and Christmas effects stop in JS) */
+html.a11y-no-motion *,
+html.a11y-no-motion *::before,
+html.a11y-no-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Accessibility panel: "Use the keyboard" help */
+.a11y-panel__keys {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #ecebf3;
+}
+.a11y-panel__keylist {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.a11y-panel__keyrow {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.a11y-panel__keyrow dt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.a11y-panel__keyrow dd {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #3d3c52;
+}
+.a11y-panel__kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid #c9c7dc;
+  background: linear-gradient(#ffffff, #efeef7);
+  box-shadow: 0 2px 0 #c9c7dc;
+  color: #161439;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.a11y-panel__plus {
+  margin: 0 3px;
+  color: #5f5e73;
+  font-weight: 700;
+}
+
+/* ───────── Accessibility slide (last homepage banner, Banner.tsx → AccessibilitySlide) ─────────
+   Same creative-slide base as the other banners; quiet chrome (navy text, one violet accent, hairlines),
+   one moment (the photo with the real skip link), keycaps as the signature. */
+.creative-slide--a11y {
+  align-items: center;
+}
+.creative-slide--a11y .creative-slide__title span {
+  color: #5751e1;
+}
+.a11y-slide__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px !important;
+  color: #5751e1 !important;
+  font-size: 14px !important;
+  font-weight: 600;
+  line-height: 20px !important;
+}
+.a11y-slide__label svg {
+  width: 18px;
+  height: 18px;
+}
+.a11y-slide__steps {
+  margin: 24px 0 28px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(22, 20, 57, 0.08);
+  max-width: 520px;
+}
+.a11y-slide__steps li {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(22, 20, 57, 0.08);
+  color: #3d3c52;
+  font-size: 15px;
+  line-height: 22px;
+}
+/* the signature: a real looking keycap */
+.a11y-slide__key {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(22, 20, 57, 0.14);
+  border-bottom-width: 3px;
+  background: #fff;
+  color: #161439;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.a11y-slide__key svg {
+  width: 18px;
+  height: 18px;
+  color: #5751e1;
+}
+.a11y-slide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+.creative-slide--a11y .creative-slide__cta {
+  background: #5751e1;
+  color: #fff;
+}
+.creative-slide--a11y .creative-slide__cta:hover {
+  background: #4a44c9;
+  color: #fff;
+}
+.a11y-slide__link {
+  color: #161439;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(22, 20, 57, 0.3);
+}
+.a11y-slide__link:hover {
+  color: #5751e1;
+  text-decoration-color: currentColor;
+}
+
+/* the moment: the photo, and the skip link exactly as the site shows it after Tab */
+.a11y-slide__visual {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 420px);
+  padding: 0 0 28px 28px;
+}
+.a11y-slide__photo {
+  border-radius: 20px;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  max-height: 480px;
+  box-shadow: 0 16px 40px rgba(22, 20, 57, 0.14);
+}
+.a11y-slide__photo img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+.a11y-slide__skip {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 12px 12px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(22, 20, 57, 0.16);
+}
+.a11y-slide__key--pressed {
+  border-bottom-width: 1px;
+  transform: translateY(2px);
+  background: #f4f4f8;
+}
+/* same look as the real skip link: gold with a navy focus ring */
+.a11y-slide__skip-link {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #fcc31f;
+  color: #161439;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  outline: 3px solid #161439;
+  outline-offset: 2px;
+}
+
+/* tablets / iPhone Duo and phones: photo first, then the copy, centred */
+@media (max-width: 991.98px) {
+  .creative-slide--a11y {
+    grid-template-columns: 1fr !important;
+    text-align: center;
+  }
+  .creative-slide--a11y .a11y-slide__visual {
+    grid-row: 1;
+    width: min(100%, 360px);
+    padding: 0 0 24px;
+  }
+  .a11y-slide__photo {
+    aspect-ratio: 5 / 4;
+    max-height: 280px;
+  }
+  .a11y-slide__skip {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .a11y-slide__label,
+  .a11y-slide__actions {
+    justify-content: center;
+  }
+  .a11y-slide__steps {
+    margin-left: auto;
+    margin-right: auto;
+    text-align: left;
+  }
+}
+@media (max-width: 767.98px) {
+  .a11y-slide__steps li {
+    grid-template-columns: 52px 1fr;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .a11y-slide__skip-link {
+    font-size: 13px;
+    padding: 6px 12px;
+  }
+}
+/* desktop: photo left, text right, like the Disability banner (also keeps the text clear of the
+   banner's decorative line at the top left) */
+@media (min-width: 992px) {
+  .creative-slide--a11y .a11y-slide__visual {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .creative-slide--a11y .creative-slide__copy {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+/* tablets / phones: the whole text block centred (the base slide styles left-align it) */
+@media (max-width: 991.98px) {
+  .creative-slide--a11y .creative-slide__copy,
+  .creative-slide--a11y .creative-slide__copy .creative-slide__title,
+  .creative-slide--a11y .creative-slide__copy > p {
+    text-align: center !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
+/* the skip-link target stops below the fixed navbar instead of under it */
+#main-content {
+  scroll-margin-top: 96px;
+}
+
+/* ───────────── Mobile menu: frosted glass (MobileSidebar.tsx) ─────────────
+   A see-through white panel that blurs the page behind it; the search box, rows, "+" buttons,
+   Contact button and social icons are glass too. Text stays solid navy so it reads clearly. */
+.tgmobile__menu .tgmobile__menu-box {
+  background: rgba(255, 255, 255, 0.72) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border-left: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: -16px 0 48px rgba(22, 20, 57, 0.18);
+}
+/* a lighter dim behind the panel so the blur shows */
+.tgmobile__menu-backdrop {
+  background: rgba(22, 20, 57, 0.32) !important;
+}
+/* menu rows: hairline dividers that suit the glass */
+.tgmobile__menu .navigation li {
+  border-top-color: rgba(22, 20, 57, 0.08) !important;
+}
+.tgmobile__menu .navigation:last-child {
+  border-bottom-color: rgba(22, 20, 57, 0.08) !important;
+}
+/* "+" dropdown buttons */
+.tgmobile__menu .navigation li.menu-item-has-children .dropdown-btn {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 10px !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(22, 20, 57, 0.08);
+}
+/* search box */
+.tgmobile__menu .tgmobile__search input {
+  background: rgba(255, 255, 255, 0.6) !important;
+  border: 1px solid rgba(22, 20, 57, 0.16) !important;
+  border-radius: 12px !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+/* Contact button: glassy orange (darker orange than before so the white text passes contrast) */
+.tgmobile__menu .mobile-menu-contact-btn {
+  background: linear-gradient(180deg, rgba(214, 78, 14, 0.92), rgba(194, 65, 12, 0.92)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  border-radius: 12px !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 20px rgba(194, 65, 12, 0.28);
+}
+/* social icons */
+.tgmobile__menu .social-links ul li a {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  border-radius: 12px !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(22, 20, 57, 0.08);
+  color: #161439 !important;
+}
+.tgmobile__menu .social-links ul li a:hover {
+  background: #5751e1 !important;
+  border-color: #5751e1 !important;
+  color: #fff !important;
+}
+/* all five icons on one row (Facebook, Instagram, LinkedIn, Email, Phone) */
+.tgmobile__menu .social-links ul {
+  flex-wrap: nowrap !important;
+  gap: 8px;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+.tgmobile__menu .social-links ul li {
+  margin: 0 !important;
+}

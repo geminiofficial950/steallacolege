@@ -64,7 +64,7 @@ const ApplicationProcess = () => {
 
         .nrt-application-process__eyebrow {
           margin: 0 0 8px;
-          color: #8b8b9e;
+          color: #5f5e73; /* was #8b8b9e: 3.34:1 on white, below WCAG AA */
           font-size: 14px;
           font-weight: 500;
         }

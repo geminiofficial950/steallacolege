@@ -8,6 +8,7 @@
 import dynamic from "next/dynamic";
 import ChristmasToggle from "./ChristmasToggle";
 import { useChristmasOff } from "./christmasSwitch";
+import { useStopMotion } from "@/components/accessibility/a11yPrefs";
 
 const ChristmasAtmosphere = dynamic(() => import("./ChristmasAtmosphere"), { ssr: false });
 const ChristmasTree = dynamic(() => import("./ChristmasTree"), { ssr: false });
@@ -26,7 +27,9 @@ type Part = "sleigh" | "navTrees" | "tabletTree" | "toggle" | "effects";
 
 const ChristmasLayer = ({ part, side = "left" }: { part: Part; side?: "left" | "right" }) => {
   // the visitor's stop button (ChristmasToggle) switches every piece off; the button itself stays
-  const off = useChristmasOff();
+  // "Stop animations" in the Accessibility panel switches the effects off as well
+  const stopMotion = useStopMotion();
+  const off = useChristmasOff() || stopMotion;
 
   if (part === "sleigh") return off ? null : <ChristmasSleigh />;
   if (part === "navTrees") return off ? null : <ChristmasNavTrees side={side} />;

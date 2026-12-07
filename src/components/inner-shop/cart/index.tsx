@@ -8,7 +8,7 @@ const Cart = () => {
    return (
       <>
          <HeaderOne />
-         <main className="main-area fix">
+         <main id="main-content" tabIndex={-1} className="main-area fix">
             <BreadcrumbOne title="Cart" sub_title="Cart" />
             <CartArea />
          </main>

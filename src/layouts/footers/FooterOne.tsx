@@ -132,7 +132,7 @@ const FooterOne = ({ style, style_2 }: StyleType) => {
       <div className={`footer__bottom ${style_2 ? "footer__bottom-four" : ""}`}>
         <div className="container">
           <div className="row align-items-start">
-            <div className="col-md-9">
+            <div className="col-md-9 col-lg-8">
               <div className="copy-right-text">
                 <div className="country-section">
                   <div className="flags-container">
@@ -172,7 +172,7 @@ const FooterOne = ({ style, style_2 }: StyleType) => {
               </div>
             </div>
 
-            <div className="col-md-3">
+            <div className="col-md-3 col-lg-4">
               <div className="footer__bottom-menu">
                 <ul className="list-wrap text-white">
                   <li>
@@ -180,6 +180,9 @@ const FooterOne = ({ style, style_2 }: StyleType) => {
                   </li>
                   <li>
                     <Link href="/privacy-policy">Privacy Policy</Link>
+                  </li>
+                  <li>
+                    <Link href="/accessibility">Accessibility</Link>
                   </li>
                 </ul>
               </div>

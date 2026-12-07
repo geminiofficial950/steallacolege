@@ -114,59 +114,59 @@ export default function IssuePage() {
               <div className="row g-2">
                 <div className="col-6">
                   <div className="fg">
-                    <label>First name *</label>
-                    <input type="text" placeholder="Sarah" value={form.first}
+                    <label htmlFor="issue-first-name">First name *</label>
+                    <input id="issue-first-name" type="text" placeholder="Sarah" value={form.first}
                       onChange={(e) => set('first', e.target.value)} />
                   </div>
                 </div>
                 <div className="col-6">
                   <div className="fg">
-                    <label>Last name *</label>
-                    <input type="text" placeholder="Johnson" value={form.last}
+                    <label htmlFor="issue-last-name">Last name *</label>
+                    <input id="issue-last-name" type="text" placeholder="Johnson" value={form.last}
                       onChange={(e) => set('last', e.target.value)} />
                   </div>
                 </div>
               </div>
 
               <div className="fg">
-                <label>Email address *</label>
-                <input type="email" placeholder="sarah@email.com" value={form.email}
+                <label htmlFor="issue-email-address">Email address *</label>
+                <input id="issue-email-address" type="email" placeholder="sarah@email.com" value={form.email}
                   onChange={(e) => set('email', e.target.value)} />
               </div>
 
               <div className="fg">
-                <label>Course / skill name *</label>
-                <input type="text" placeholder="e.g. Mental Health Professional Development"
+                <label htmlFor="issue-course-skill-name">Course / skill name *</label>
+                <input id="issue-course-skill-name" type="text" placeholder="e.g. Mental Health Professional Development"
                   value={form.course} onChange={(e) => set('course', e.target.value)} />
               </div>
 
               <div className="row g-2">
                 <div className="col-6">
                   <div className="fg">
-                    <label>Issue date *</label>
-                    <input type="date" value={form.date}
+                    <label htmlFor="issue-issue-date">Issue date *</label>
+                    <input id="issue-issue-date" type="date" value={form.date}
                       onChange={(e) => set('date', e.target.value)} />
                   </div>
                 </div>
                 <div className="col-6">
                   <div className="fg">
-                    <label>Expiry date (optional)</label>
-                    <input type="date" value={form.expiry}
+                    <label htmlFor="issue-expiry-date-optional">Expiry date (optional)</label>
+                    <input id="issue-expiry-date-optional" type="date" value={form.expiry}
                       onChange={(e) => set('expiry', e.target.value)} />
                   </div>
                 </div>
               </div>
 
               <div className="fg">
-                <label>Description (optional)</label>
-                <textarea rows={2} placeholder="What skills or competencies does this recognise?"
+                <label htmlFor="issue-description-optional">Description (optional)</label>
+                <textarea id="issue-description-optional" rows={2} placeholder="What skills or competencies does this recognise?"
                   value={form.desc} onChange={(e) => set('desc', e.target.value)} />
               </div>
 
               {types.cert && (
                 <div className="fg">
-                  <label>Certificate template</label>
-                  <select value={form.certTmplId} onChange={(e) => set('certTmplId', e.target.value)}>
+                  <label htmlFor="issue-certificate-template">Certificate template</label>
+                  <select id="issue-certificate-template" value={form.certTmplId} onChange={(e) => set('certTmplId', e.target.value)}>
                     <option value="">— default (no template) —</option>
                     {certTmpls.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </select>
@@ -175,8 +175,8 @@ export default function IssuePage() {
 
               {types.badge && (
                 <div className="fg">
-                  <label>Badge template</label>
-                  <select value={form.badgeTmplId} onChange={(e) => set('badgeTmplId', e.target.value)}>
+                  <label htmlFor="issue-badge-template">Badge template</label>
+                  <select id="issue-badge-template" value={form.badgeTmplId} onChange={(e) => set('badgeTmplId', e.target.value)}>
                     <option value="">— default (no template) —</option>
                     {badgeTmpls.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </select>

@@ -6,7 +6,7 @@ const InstructorCourses = () => {
    return (
       <>
          <HeaderOne />
-         <main className="main-area fix">
+         <main id="main-content" tabIndex={-1} className="main-area fix">
             <InstructorEnrolledCourseArea style={true} />
          </main>
          <FooterOne />

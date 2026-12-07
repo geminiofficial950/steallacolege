@@ -37,8 +37,8 @@ export default function LoginPage() {
         <div className="login-title">Stella College</div>
         <div className="login-sub">Staff Portal — restricted access</div>
 
-        <label className="login-label">Username</label>
-        <input
+        <label className="login-label" htmlFor="login-username">Username</label>
+        <input id="login-username"
           className="login-input"
           type="text"
           placeholder="staff username"
@@ -48,8 +48,8 @@ export default function LoginPage() {
           onKeyDown={handleKey}
         />
 
-        <label className="login-label">Password</label>
-        <input
+        <label className="login-label" htmlFor="login-password">Password</label>
+        <input id="login-password"
           className="login-input"
           type="password"
           placeholder="••••••••"

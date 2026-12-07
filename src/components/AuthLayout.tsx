@@ -24,7 +24,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <>
       <Navbar />
-      <main className="page-fade">{children}</main>
+      <main id="main-content" tabIndex={-1} className="page-fade">{children}</main>
     </>
   );
 }

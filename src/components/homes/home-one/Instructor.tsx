@@ -66,7 +66,7 @@ const Instructor = () => {
                            <div key={item.id} className="col-sm-6">
                               <div className="instructor__item">
                                  <div className="instructor__thumb">
-                                    <Link href="/instructor-datails"><Image src={item.thumb} alt="img" /></Link>
+                                    <Link href="/instructor-datails"><Image src={item.thumb} alt={item.title} /></Link>
                                  </div>
                                  <div className="instructor__content">
                                     <h2 className="title"><Link href="/instructor-datails">{item.title}</Link></h2>

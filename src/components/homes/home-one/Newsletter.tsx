@@ -70,16 +70,16 @@ const Newsletter = () => {
         <div className="row align-items-center">
           <div className="col-lg-4">
             <div className="newsletter__img-wrap">
-              <Image src={newsletter_img1} alt="img" />
+              <Image src={newsletter_img1} alt="" />
               <Image
                 src={newsletter_img2}
-                alt="img"
+                alt=""
                 data-aos="fade-up"
                 data-aos-delay="400"
               />
               <Image
                 src={newsletter_img3}
-                alt="img"
+                alt=""
                 className="alltuchtopdown"
               />
             </div>
@@ -92,8 +92,13 @@ const Newsletter = () => {
               </h2>
               <div className="newsletter__form">
                 <form onSubmit={handleSubmit}>
+                  <label htmlFor="newsletter-email" className="visually-hidden-a11y">
+                    Email address
+                  </label>
                   <input
+                    id="newsletter-email"
                     type="email"
+                    autoComplete="email"
                     placeholder="Type your e-mail"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -112,7 +117,7 @@ const Newsletter = () => {
       <div className="newsletter__shape">
         <Image
           src={newsletter_img4}
-          alt="img"
+          alt=""
           data-aos="fade-left"
           data-aos-delay="400"
         />

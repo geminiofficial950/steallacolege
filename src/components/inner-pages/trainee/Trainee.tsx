@@ -68,7 +68,7 @@ const Trainee = () => {
                 </p>
 
                 {/* Table */}
-                <div className="table-responsive my-4">
+                <div className="table-responsive my-4" tabIndex={0} role="region" aria-label="Traineeship details table">
                   <table className="table table-bordered table-striped">
                     <thead className="table-dark">
                       <tr>

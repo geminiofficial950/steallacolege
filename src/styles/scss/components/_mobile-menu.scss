@@ -51,6 +51,10 @@
         -ms-transition: all 0.3s cubic-bezier(0.785, 0.135, 0.15, 0.86)e;
         -o-transition: all 0.3s cubic-bezier(0.785, 0.135, 0.15, 0.86);
         @include transform(translateX(101%));
+        // closed: also hidden from keyboard and screen readers (it was only slid off-screen, so Tab
+        // walked through its invisible links). `visibility` switches after the slide-out (it's in
+        // the `all` transition), so the closing animation still shows.
+        visibility: hidden;
         & .navbar-collapse {
             display: block !important;
         }
@@ -338,6 +342,7 @@
     overflow: hidden;
     & .tgmobile__menu {
         @include transform(translateX(0%));
+        visibility: visible;
         &-backdrop {
             opacity: 1;
             visibility: visible;

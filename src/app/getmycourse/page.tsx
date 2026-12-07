@@ -293,7 +293,7 @@ const Page = () => {
   <div className="container text-center">
   <Image
     src="/assets/img/new_course/pics/7.png"
-    alt="Image"
+    alt="Five-star review, 3 August 2025, Certificate 3 in Individual Support: thanks Get My Course for a fast and efficient learning program and praises student support from Hanna, who followed up with trainers and made the process much easier."
     width={1000}      // smaller width
     height={120}     // smaller height
     className=" border rounded"
@@ -302,7 +302,7 @@ const Page = () => {
  <div className="container text-center">
   <Image
     src="/assets/img/new_course/pics/8.png"
-    alt="Image"
+    alt="Five-star review, 6 August 2025, titled Highly Recommended: completed the Certificate III in Individual Support (Ageing and Disability) through Get My Course, thanks Ms. Hannah for incredible support and guidance, and says they were fantastic from start to finish."
     width={1000}      // smaller width
     height={120}     // smaller height
     className=" border rounded"

@@ -24,7 +24,8 @@ const LegalPage = ({
   contactEmail = "info@stellacollege.edu.au",
 }: LegalPageProps) => {
   return (
-    <>
+    // <main> landmark + skip-link target (layout.tsx); these pages had no <main>
+    <main id="main-content" tabIndex={-1}>
       <BreadcrumbOne title={title} sub_title={title} />
 
       <section className="courses__area section-py-120">
@@ -67,7 +68,7 @@ const LegalPage = ({
           </div>
         </div>
       </section>
-    </>
+    </main>
   );
 };
 
