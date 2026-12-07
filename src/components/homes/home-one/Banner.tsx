@@ -1522,8 +1522,10 @@ const Banner: React.FC = () => {
               <CollegeSortedSlide />
             </SwiperSlide>
 
-            {/* ── Slide 2: Disability / Job Ready ── */}
-            {renderHeroSlide("disability")}
+            {/* ── Slide 2: Accessibility: features + how Tab / the accessibility button work ── */}
+            <SwiperSlide>
+              <AccessibilitySlide />
+            </SwiperSlide>
 
             {/* ── Slide 3: AI Learning ── */}
             {renderHeroSlide("ai-learning")}
@@ -1628,10 +1630,8 @@ const Banner: React.FC = () => {
               <EducateExcelSlide onEnquire={handleOpen} />
             </SwiperSlide>
 
-            {/* ── Slide 8 (last): Accessibility: features + how Tab / the accessibility button work ── */}
-            <SwiperSlide>
-              <AccessibilitySlide />
-            </SwiperSlide>
+            {/* ── Slide 8 (last): Disability / Job Ready ── */}
+            {renderHeroSlide("disability")}
 
             {/* pause / play for the automatic slide change (WCAG 2.2.2), bottom right of the slider */}
             <button

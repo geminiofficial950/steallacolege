@@ -1265,7 +1265,7 @@ html.a11y-no-motion *::after {
   font-weight: 700;
 }
 
-/* ───────── Accessibility slide (last homepage banner, Banner.tsx → AccessibilitySlide) ─────────
+/* ───────── Accessibility slide (second homepage banner, Banner.tsx → AccessibilitySlide) ─────────
    Same creative-slide base as the other banners; quiet chrome (navy text, one violet accent, hairlines),
    one moment (the photo with the real skip link), keycaps as the signature. */
 .creative-slide--a11y {
