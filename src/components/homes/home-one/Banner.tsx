@@ -166,7 +166,10 @@ const getBannerCreativeEffect = (isMobile: boolean, isWide = false) => {
   const hidden = (x: number): BannerSlideTransform => ({ translate: [`${x}%`, 0, 0], scale: 1, opacity: 0 });
   return isMobile
     ? { limitProgress: 1, prev: hidden(-115), next: hidden(115) }
-    : { limitProgress: 1, prev: peek(-peekOffset(scale)), next: peek(peekOffset(scale)) };
+    : // limitProgress 2: a banner two steps away scales to 0 and moves further out, so when a banner
+      // slides into the left card the one that was there shrinks away instead of staying stacked
+      // underneath it (and the next card grows in on the right instead of popping in)
+      { limitProgress: 2, prev: peek(-peekOffset(scale)), next: peek(peekOffset(scale)) };
 };
 
 const BANNER_DEFAULT_DELAY_MS = 3000;
@@ -1159,6 +1162,7 @@ const Banner: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [isWide, setIsWide] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
   const [bannerOffscreen, setBannerOffscreen] = useState(false);
   const [bannerCountdown, setBannerCountdown] = useState(
     BANNER_DEFAULT_COUNTDOWN_START,
@@ -1196,19 +1200,60 @@ const Banner: React.FC = () => {
     }, 80);
   }, []);
 
+  // Banners always enter from the right. Going to another banner (a dot, the right-hand card) moves
+  // FORWARD step by step with slideNext, quicker when there are several banners in between. Swiper's
+  // own slideToLoop picks the shortest way round, which sometimes slid a banner in from the left.
+  const goForwardTo = useCallback((targetRealIndex: number) => {
+    const swiper = swiperRef.current;
+    if (!swiper || swiper.destroyed || swiper.animating) return;
+    const count = new Set(
+      swiper.slides.map((el) => (el as HTMLElement).getAttribute("data-swiper-slide-index")),
+    ).size;
+    let steps = (targetRealIndex - swiper.realIndex + count) % count;
+    if (!steps) return;
+    const stepSpeed =
+      steps === 1 ? BANNER_TRANSITION_SPEED_MS : Math.max(260, Math.round(BANNER_TRANSITION_SPEED_MS / steps));
+    const step = () => {
+      if (swiper.destroyed) return;
+      steps -= 1;
+      if (steps > 0) swiper.once("slideChangeTransitionEnd", step);
+      swiper.slideNext(stepSpeed, true);
+    };
+    step();
+  }, []);
+
+  // dots: forward to the chosen banner (pagination clicks are ours, not Swiper's)
+  useEffect(() => {
+    const swiper = swiperRef.current;
+    const pagination = swiper?.el?.querySelector(".swiper-pagination");
+    if (!pagination) return;
+    const onClick = (e: Event) => {
+      const bullet = (e.target as HTMLElement).closest(".swiper-pagination-bullet");
+      if (!bullet) return;
+      const index = Array.from(pagination.querySelectorAll(".swiper-pagination-bullet")).indexOf(bullet);
+      if (index >= 0) goForwardTo(index);
+    };
+    pagination.addEventListener("click", onClick);
+    return () => pagination.removeEventListener("click", onClick);
+  });
+
   useEffect(() => {
     const mq = window.matchMedia(BANNER_MOBILE_QUERY);
     const wide = window.matchMedia(BANNER_WIDE_QUERY);
+    const tablet = window.matchMedia(BANNER_TABLET_QUERY);
     const update = () => {
       setIsMobile(mq.matches);
       setIsWide(wide.matches);
+      setIsTablet(tablet.matches);
     };
     update();
     mq.addEventListener("change", update);
     wide.addEventListener("change", update);
+    tablet.addEventListener("change", update);
     return () => {
       mq.removeEventListener("change", update);
       wide.removeEventListener("change", update);
+      tablet.removeEventListener("change", update);
     };
   }, []);
 
@@ -1283,9 +1328,31 @@ const Banner: React.FC = () => {
     swiper.setTranslate(swiper.translate);
   }, [isMobile, isWide]);
 
-  const syncSlideSize = useCallback((swiper: SwiperType) => {
+  // animate = true on a slide change: the track height then tweens with the slide instead of jumping
+  const syncSlideSize = useCallback((swiper: SwiperType, animate = false) => {
     if (!swiper?.el || !swiper.wrapperEl) return;
 
+    // Tablets / iPhone Duo: each banner is its own height. We set the height of the slider's OUTER box
+    // and let CSS animate it (globals.css → .banner-swiper, 900ms, same as the slide). NOT Swiper's
+    // autoHeight: its updateAutoHeight(speed) also puts that speed on every slide, so the slide Swiper
+    // had just moved from the far left (loop reshuffle) animated in from the left instead of jumping.
+    if (typeof window !== "undefined" && window.matchMedia(BANNER_TABLET_QUERY).matches) {
+      swiper.params.autoHeight = false;
+      swiper.wrapperEl.style.height = "";
+      swiper.slides.forEach((slide) => {
+        const el = slide as HTMLElement;
+        el.style.height = "";
+        el.style.minHeight = "";
+        el.style.overflow = "";
+      });
+      const active = swiper.slides[swiper.activeIndex] as HTMLElement | undefined;
+      const content = active?.querySelector(".banner-slide") as HTMLElement | null;
+      const height = Math.ceil((content || active)?.offsetHeight ?? 0);
+      if (height > 0) swiper.el.style.height = `${height}px`;
+      return;
+    }
+
+    // phones: each banner is its own height (measured below)
     const mobile =
       typeof window !== "undefined" &&
       window.matchMedia(BANNER_MOBILE_QUERY).matches;
@@ -1317,11 +1384,16 @@ const Banner: React.FC = () => {
       );
       if (contentHeight <= 0) return;
 
-      // Shrink the track to the active banner only — page below follows
+      // Shrink the track to the active banner only — page below follows. On a slide change Swiper
+      // tweens the track height over the same time as the slide (no sudden jump of the page below).
       active.style.height = `${contentHeight}px`;
-      swiper.wrapperEl.style.height = `${contentHeight}px`;
       swiper.el.style.height = "";
-      swiper.updateAutoHeight?.(0);
+      if (animate) {
+        swiper.updateAutoHeight?.(BANNER_TRANSITION_SPEED_MS);
+      } else {
+        swiper.wrapperEl.style.height = `${contentHeight}px`;
+        swiper.updateAutoHeight?.(0);
+      }
       return;
     }
 
@@ -1494,13 +1566,20 @@ const Banner: React.FC = () => {
             // Swiper only appends to the right, leaving the very first banner with an empty left peek)
             centeredSlides
             loopAdditionalSlides={1}
-            // clicking a peeking banner brings it to the centre
-            slideToClickedSlide
+            // banners only ever enter from the right: no swiping back, and clicks go forward (below)
+            allowSlidePrev={false}
+            onClick={(swiper) => {
+              // the right-hand card moves forward one banner; the left-hand card would need a
+              // backward move, so it does nothing
+              const clicked = swiper.clickedSlide as HTMLElement | undefined;
+              if (!clicked || !clicked.classList.contains("swiper-slide-next")) return;
+              goForwardTo(Number(clicked.getAttribute("data-swiper-slide-index")));
+            }}
             speed={BANNER_TRANSITION_SPEED_MS}
             autoHeight={isMobile}
             watchOverflow
             allowTouchMove
-            pagination={{ clickable: true }}
+            pagination={{ clickable: false }}
             onSwiper={(swiper) => {
               swiperRef.current = swiper;
               resetBannerCountdown();
@@ -1510,8 +1589,13 @@ const Banner: React.FC = () => {
             }}
             onSlideChange={(swiper) => {
               resetBannerCountdown();
+              // tablets: set the new height at once; CSS animates it with the slide (see syncSlideSize)
+              if (isTablet) {
+                syncSlideSize(swiper);
+                return;
+              }
               if (!isMobile) return;
-              requestAnimationFrame(() => syncSlideSize(swiper));
+              requestAnimationFrame(() => syncSlideSize(swiper, true));
             }}
             onSlideChangeTransitionEnd={(swiper) => {
               if (isMobile) syncSlideSize(swiper);

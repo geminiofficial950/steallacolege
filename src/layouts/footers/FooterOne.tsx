@@ -1,4 +1,5 @@
 "use client";
+import { OFFICE_LOCATIONS } from "@/data/contactDetails";
 import Social from "@/components/common/Social";
 import FooterCommon from "./FooterCommon";
 import Image from "next/image";
@@ -13,25 +14,7 @@ interface StyleType {
   style_2?: boolean;
 }
 
-const officeLocations = [
-  {
-    state: "Victoria",
-    locations: [
-      "609/365 Little Collins Street, Melbourne VIC 3000",
-      "36 Western Road, Cohuna VIC 3568",
-    ],
-  },
-  {
-    state: "Western Australia",
-    locations: [
-      "22 Ormsby Terrace, Mandurah WA 6210",
-      "19–21 Kent Street, Busselton WA",
-      "Lake Grace CRC, Corner Bishop St & School Place, Lake Grace WA 6353",
-      "Suite 9, 110 Hay Street, Subiaco WA 6008",
-      "UCMAS Building, Shop 2, 323 Durlacher Street , Geraldton, WA 6530",
-    ],
-  },
-];
+const officeLocations = OFFICE_LOCATIONS;
 
 const FooterOne = ({ style, style_2 }: StyleType) => {
   return (

@@ -3,6 +3,7 @@ import React, { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CONTACT_EMAIL, CONTACT_PHONES } from "@/data/contactDetails";
 import MobileMenu from "./MobileMenu";
 import logo from "@/assets/img/logo/23.png";
 import InjectableSvg from "@/hooks/InjectableSvg";
@@ -286,17 +287,28 @@ const MobileSidebar = ({ isActive, setIsActive }: MobileMenuProps) => {
                     <i className="fab fa-linkedin-in"></i>
                   </Link>
                 </li>
-                <li>
-                  <a href="mailto:info@stellacollege.edu.au" aria-label="Email info@stellacollege.edu.au">
-                    <i className="fas fa-envelope" aria-hidden="true"></i>
-                  </a>
-                </li>
-                <li>
-                  <a href="tel:1800069877" aria-label="Call Stella College toll free on 1800 069 877">
-                    <i className="fas fa-phone-alt" aria-hidden="true"></i>
-                  </a>
-                </li>
               </ul>
+            </div>
+
+            {/* Contact details, the same as the footer's (data/contactDetails.ts) */}
+            <div className="mobile-menu-contact">
+              <h2 className="mobile-menu-contact__title">Contact</h2>
+              <dl className="mobile-menu-contact__list">
+                {CONTACT_PHONES.map((p) => (
+                  <div key={p.tel} className="mobile-menu-contact__row">
+                    <dt>{p.label}</dt>
+                    <dd>
+                      <a href={`tel:${p.tel}`}>{p.display}</a>
+                    </dd>
+                  </div>
+                ))}
+                <div className="mobile-menu-contact__row">
+                  <dt>Email</dt>
+                  <dd>
+                    <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                  </dd>
+                </div>
+              </dl>
             </div>
           </nav>
         </div>
