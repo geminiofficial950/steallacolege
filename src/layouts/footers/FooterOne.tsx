@@ -164,9 +164,6 @@ const FooterOne = ({ style, style_2 }: StyleType) => {
                   <li>
                     <Link href="/privacy-policy">Privacy Policy</Link>
                   </li>
-                  <li>
-                    <Link href="/accessibility">Accessibility</Link>
-                  </li>
                 </ul>
               </div>
             </div>

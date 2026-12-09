@@ -73,6 +73,9 @@ const FooterCommon = () => {
               <li>
                 <Link href="/blog">Blog & Newsroom</Link>
               </li>
+              <li>
+                <Link href="/accessibility">Accessibility with Stella</Link>
+              </li>
             </ul>
           </div>
         </div>
