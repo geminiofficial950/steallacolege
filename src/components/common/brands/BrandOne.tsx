@@ -18,7 +18,6 @@ import brand_7 from "@/assets/img/brands/unnamed-2.png";
 import brand_12 from "@/assets/img/brands/iteca-member.png";
 import brand_13 from "@/assets/img/brands/notebooklm.png";
 import brand_14 from "@/assets/img/brands/unidays.png";
-import brand_15 from "@/assets/img/brands/rca-australia.png";
 import star from "@/assets/img/icons/brand_star.svg";
 // Google Workspace for Education (replaces the plain Google Workspace logo, googla.jpg)
 import brand_10 from "@/assets/img/brands/google-workspace-education.png";
@@ -35,7 +34,6 @@ const BRAND_NAMES = new Map<StaticImageData, string>([
   [brand_12, "ITECA member"],
   [brand_13, "NotebookLM"],
   [brand_14, "UNiDAYS"],
-  [brand_15, "RCA Australia"],
   [brand_10, "Google Workspace for Education"],
   [brand_11, "Microsoft"],
 ]);
@@ -57,7 +55,6 @@ const brand_data: StaticImageData[] = [
   brand_12,
   brand_13,
   brand_14,
-  brand_15,
   brand_10,
   brand_11,
 ];
