@@ -253,6 +253,7 @@ const GalleryMediaView = ({
 
 const Gallery = () => {
   const sectionRef = useRef<HTMLElement>(null);
+  const awardsSwiperRef = useRef<SwiperType | null>(null);
   const [visible, setVisible] = useState(false);
   // false until the first visibility check after hydration: before that the tiles stay shown as
   // loading skeletons instead of being hidden for the entrance animation (which needs JS)
@@ -311,6 +312,20 @@ const Gallery = () => {
     observer.observe(isMobile ? el.querySelector(".gallery__wrap") ?? el : el);
     return () => observer.disconnect();
   }, [isMobile]);
+
+  // The awards slide by themselves only while they are on screen (and shown at all: they are hidden on
+  // desktop). Swiper counts the time on every frame, which kept the whole page busy.
+  useEffect(() => {
+    const el = sectionRef.current?.querySelector(".gallery__achievements");
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      const autoplay = awardsSwiperRef.current?.autoplay;
+      if (entry.isIntersecting) autoplay?.start();
+      else autoplay?.stop();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Mobile-only markup (the loop clone, the phone-only tile) is always in the server HTML and hidden with CSS
   // on desktop, so nothing is inserted after hydration. `isMobile` only gates autoplaying video there:
@@ -394,6 +409,9 @@ const Gallery = () => {
           speed={700}
           autoplay={{ delay: 2600, disableOnInteraction: false }}
           pagination={{ clickable: true }}
+          onSwiper={(swiper: SwiperType) => {
+            awardsSwiperRef.current = swiper;
+          }}
           // press-and-hold pauses (finger or mouse); release resumes
           onTouchStart={(swiper: SwiperType) => swiper.autoplay?.stop()}
           onTouchEnd={(swiper: SwiperType) => swiper.autoplay?.start()}
@@ -612,18 +630,28 @@ const Gallery = () => {
           inset: 0;
           z-index: 2;
           pointer-events: none;
-          background: linear-gradient(100deg, #e9ebf1 20%, #f6f7fa 40%, #e9ebf1 60%);
-          background-size: 300% 100%;
-          animation: galleryShimmer 1.4s ease-in-out infinite;
+          overflow: hidden;
+          background: #e9ebf1;
           transition: opacity 0.5s ease;
+        }
+        /* the light band is moved with transform (no repaint), and only while the gallery is on screen */
+        .gallery__skeleton::before {
+          content: "";
+          position: absolute;
+          inset: 0 auto 0 0;
+          width: 120%;
+          background: linear-gradient(100deg, #e9ebf1 0%, #f6f7fa 50%, #e9ebf1 100%);
+          transform: translateX(-117%);
+        }
+        .gallery__area.is-visible .gallery__skeleton:not(.is-hidden)::before {
+          animation: galleryShimmer 1.4s ease-in-out infinite;
         }
         .gallery__skeleton.is-hidden {
           opacity: 0;
-          animation: none;
         }
         @keyframes galleryShimmer {
-          0% { background-position: 100% 0; }
-          100% { background-position: -100% 0; }
+          0% { transform: translateX(-117%); }
+          100% { transform: translateX(217%); }
         }
         /* Awards: no card behind them. The certificate sits in the centre, the smaller awards either side */
         .gallery__card.gallery__card--bare,
@@ -995,7 +1023,7 @@ const Gallery = () => {
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .gallery__skeleton {
+          .gallery__skeleton::before {
             animation: none !important;
           }
           .gallery__card,

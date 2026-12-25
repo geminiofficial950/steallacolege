@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { Swiper, SwiperSlide, useSwiper, useSwiperSlide } from "swiper/react";
@@ -651,30 +651,33 @@ const EducateExcelSlide: React.FC<{ onEnquire: () => void }> = ({
   </div>
 );
 
+// x / w: the character's part of the 1920px wide photo; each video covers just that part.
+// phoneSrc: the same video at two thirds of the size, which is all a phone screen can show. A phone has to
+// play all three at once, and the full size ones ask nearly everything its video chip can do.
 const COLLEGE_SORTED_ZONES = [
   {
     key: "left",
     label: "Animate left student",
     x: 0,
     w: 636,
-    src: "/assets/bannerImages/college-sorted-v3/zone-left.mp4",
-    startAt: 0.28,
+    src: "/assets/bannerImages/college-sorted-v4/zone-left.mp4",
+    phoneSrc: "/assets/bannerImages/college-sorted-v4/zone-left-phone.mp4",
   },
   {
     key: "center",
     label: "Animate center student",
     x: 636,
     w: 616,
-    src: "/assets/bannerImages/college-sorted-v3/zone-center.mp4",
-    startAt: 0.8,
+    src: "/assets/bannerImages/college-sorted-v4/zone-center.mp4",
+    phoneSrc: "/assets/bannerImages/college-sorted-v4/zone-center-phone.mp4",
   },
   {
     key: "right",
     label: "Animate right student",
     x: 1252,
     w: 668,
-    src: "/assets/bannerImages/college-sorted-v3/zone-right.mp4",
-    startAt: 0.28,
+    src: "/assets/bannerImages/college-sorted-v4/zone-right.mp4",
+    phoneSrc: "/assets/bannerImages/college-sorted-v4/zone-right-phone.mp4",
   },
 ] as const;
 
@@ -691,23 +694,24 @@ const MOBILE_STUDENT_BENEFIT_LOGOS = [8, 9].map((logoNumber) => ({
 type CollegeSortedZoneKey = (typeof COLLEGE_SORTED_ZONES)[number]["key"];
 
 const COLLEGE_SORTED_ZONE_KEYS = COLLEGE_SORTED_ZONES.map((z) => z.key);
-const COLLEGE_SORTED_ZONE_STARTS = COLLEGE_SORTED_ZONES.reduce(
-  (starts, zone) => {
-    starts[zone.key] = "startAt" in zone ? zone.startAt : 0;
-    return starts;
-  },
-  {} as Record<CollegeSortedZoneKey, number>,
-);
 
 /** Start each next character almost immediately so the bucket animation feels direct. */
 const COLLEGE_SORTED_STAGGER_MS = 120;
 const COLLEGE_SORTED_RESTART_MS = 1200;
+/** How long a character takes to fade in or out over the photo (same as the transition in _banner.scss). */
+const COLLEGE_SORTED_FADE_MS = 300;
+/** How long a video must run without stopping before visitors see it for the first time. */
+const COLLEGE_SORTED_STEADY_MS = 800;
+/** ...but never longer than this after it first ran: on a busy computer a small stop beats no movement at all. */
+const COLLEGE_SORTED_LONGEST_WAIT_MS = 2000;
+/** Phones and tablets: here the browser starts the videos itself, see the <video> tags below. */
+const COLLEGE_SORTED_PHONE_QUERY = "(max-width: 767.98px)";
+const COLLEGE_SORTED_HANDHELD_QUERY = "(max-width: 991.98px)";
 
 type ZonePlayState = "idle" | "playing" | "held";
 
-// The base <img> is CSS-hidden (1px) but is drawn onto the full-width canvas, so its
-// real output width is the viewport width: sizes="100vw" keeps desktop sharp while
-// letting small screens download a smaller candidate than the 1920px original.
+// sizes="100vw" keeps desktop sharp while letting small screens download a smaller
+// candidate than the 1920px original.
 const { props: collegeSortedBaseImgProps } = getImageProps({
   src: "/assets/bannerImages/college-sorted-v3/complete.jpg",
   alt: "",
@@ -718,8 +722,7 @@ const { props: collegeSortedBaseImgProps } = getImageProps({
 });
 
 const CollegeSortedSlide = () => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const baseImgRef = useRef<HTMLImageElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef<
     Partial<Record<CollegeSortedZoneKey, HTMLVideoElement | null>>
   >({});
@@ -728,8 +731,12 @@ const CollegeSortedSlide = () => {
     center: "idle",
     right: "idle",
   });
-  const rafRef = useRef<number | null>(null);
-  // false while the banner is scrolled out of view — no point repainting a canvas nobody sees
+  const rewindTimersRef = useRef<Partial<Record<CollegeSortedZoneKey, number>>>(
+    {},
+  );
+  // videos that have shown they run without stopping (see the "First time" effect below)
+  const steadyRef = useRef<Partial<Record<CollegeSortedZoneKey, boolean>>>({});
+  // false while the banner is scrolled out of view: the videos rest until it is back
   const onScreenRef = useRef(true);
   const staggerTimersRef = useRef<number[]>([]);
   const restartTimerRef = useRef<number | null>(null);
@@ -752,121 +759,78 @@ const CollegeSortedSlide = () => {
     }
   }, []);
 
-  const drawFrame = useCallback(() => {
-    const canvas = canvasRef.current;
-    const base = baseImgRef.current;
-    if (!canvas || !base || !base.complete) return;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const W = 1920;
-    const H = 1080;
-    if (canvas.width !== W) canvas.width = W;
-    if (canvas.height !== H) canvas.height = H;
-
-    ctx.clearRect(0, 0, W, H);
-    ctx.drawImage(base, 0, 0, W, H);
-
-    for (const zone of COLLEGE_SORTED_ZONES) {
-      const state = zoneStateRef.current[zone.key];
-      if (state === "idle") continue;
-      const video = videoRefs.current[zone.key];
-      if (!video || video.readyState < 2) continue;
-      ctx.drawImage(video, zone.x, 0, zone.w, H, zone.x, 0, zone.w, H);
-    }
+  const showVideo = useCallback((zoneKey: CollegeSortedZoneKey) => {
+    if (zoneStateRef.current[zoneKey] === "playing")
+      videoRefs.current[zoneKey]?.setAttribute("data-playing", "");
   }, []);
 
-  const stopLoop = useCallback(() => {
-    if (rafRef.current != null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
+  /** Computers get their video here; phones and tablets have theirs from the <source> tags. */
+  const giveSource = useCallback((zoneKey: CollegeSortedZoneKey) => {
+    const video = videoRefs.current[zoneKey];
+    if (!video || video.src) return;
+    if (window.matchMedia(COLLEGE_SORTED_HANDHELD_QUERY).matches) return;
+    video.src = COLLEGE_SORTED_ZONES.find((zone) => zone.key === zoneKey)!.src;
   }, []);
 
-  const startLoop = useCallback(() => {
-    if (rafRef.current != null) return;
-    const tick = () => {
-      if (onScreenRef.current) drawFrame();
-      // Nothing playing (all idle / held on their last frame) → the canvas is static, so stop
-      // repainting it 60×/s; playZone() restarts the loop when a video plays again.
-      const anyPlaying = COLLEGE_SORTED_ZONE_KEYS.some(
-        (key) => zoneStateRef.current[key] === "playing",
-      );
-      if (!anyPlaying) {
-        drawFrame();
-        rafRef.current = null;
-        return;
-      }
-      rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-  }, [drawFrame]);
+  /** Run a character's video; it fades in over the photo. */
+  const runVideo = useCallback(
+    (zoneKey: CollegeSortedZoneKey) => {
+      const video = videoRefs.current[zoneKey];
+      // out of view: the observer below starts it when the banner is back
+      if (!video || !onScreenRef.current) return;
+      giveSource(zoneKey);
+      video
+        .play()
+        .then(() => {
+          if (steadyRef.current[zoneKey]) showVideo(zoneKey);
+        })
+        .catch(() => undefined);
+    },
+    [giveSource, showVideo],
+  );
 
-  const resetAllZones = useCallback(() => {
-    for (const key of COLLEGE_SORTED_ZONE_KEYS) {
-      zoneStateRef.current[key] = "idle";
-      const video = videoRefs.current[key];
-      if (!video) continue;
-      video.pause();
-      video.loop = false;
-      try {
-        video.currentTime = COLLEGE_SORTED_ZONE_STARTS[key];
-      } catch {
-        /* ignore */
-      }
-    }
-    setActiveZone(null);
-    drawFrame();
-  }, [drawFrame]);
+  /** Back to the photo: the character fades out, then its video rewinds unseen. */
+  const restZone = useCallback(
+    (zoneKey: CollegeSortedZoneKey) => {
+      zoneStateRef.current[zoneKey] = "idle";
+      const video = videoRefs.current[zoneKey];
+      if (!video) return;
+      video.removeAttribute("data-playing");
+      window.clearTimeout(rewindTimersRef.current[zoneKey]);
+      rewindTimersRef.current[zoneKey] = window.setTimeout(() => {
+        rewindTimersRef.current[zoneKey] = undefined;
+        video.pause();
+        if (video.currentTime) video.currentTime = 0;
+        // chosen again in the meantime: start over
+        if (zoneStateRef.current[zoneKey] === "playing") runVideo(zoneKey);
+      }, COLLEGE_SORTED_FADE_MS);
+    },
+    [runVideo],
+  );
 
   const pauseToBase = useCallback(() => {
     clearStaggerTimers();
-    stopLoop();
-    resetAllZones();
-  }, [clearStaggerTimers, resetAllZones, stopLoop]);
+    COLLEGE_SORTED_ZONE_KEYS.forEach(restZone);
+    setActiveZone(null);
+  }, [clearStaggerTimers, restZone]);
 
+  /** A character that is already moving carries on from where it is; a resting one starts. */
   const playZone = useCallback(
-    (zoneKey: CollegeSortedZoneKey, opts?: { loop?: boolean }) => {
-      const loop = opts?.loop ?? false;
+    (zoneKey: CollegeSortedZoneKey) => {
       const video = videoRefs.current[zoneKey];
       if (!video) return;
 
       setActiveZone(zoneKey);
       swiper?.autoplay?.stop();
       video.muted = true;
-      video.loop = loop;
-
-      const playNow = () => {
-        const startAt = COLLEGE_SORTED_ZONE_STARTS[zoneKey];
-        const startPlayback = () => {
-          zoneStateRef.current[zoneKey] = "playing";
-          void video.play().catch(() => undefined);
-          startLoop();
-        };
-
-        zoneStateRef.current[zoneKey] = "idle";
-        drawFrame();
-
-        try {
-          if (Math.abs(video.currentTime - startAt) > 0.04) {
-            video.addEventListener("seeked", startPlayback, { once: true });
-            video.currentTime = startAt;
-            return;
-          }
-        } catch {
-          /* ignore */
-        }
-        startPlayback();
-      };
-
-      if (video.readyState >= 2) playNow();
-      else {
-        video.load();
-        video.addEventListener("loadeddata", playNow, { once: true });
-      }
+      zoneStateRef.current[zoneKey] = "playing";
+      // just finished: it is fading to the photo and starts over right after that (see restZone)
+      if (video.ended && rewindTimersRef.current[zoneKey]) return;
+      window.clearTimeout(rewindTimersRef.current[zoneKey]);
+      rewindTimersRef.current[zoneKey] = undefined;
+      runVideo(zoneKey);
     },
-    [drawFrame, startLoop, swiper],
+    [runVideo, swiper],
   );
 
   const playZoneRef = useRef(playZone);
@@ -877,7 +841,6 @@ const CollegeSortedSlide = () => {
   const startAutoCycle = useCallback(() => {
     if (!isActiveRef.current || userControlRef.current) return;
     clearStaggerTimers();
-    resetAllZones();
     swiper?.autoplay?.stop();
 
     const delays: Record<CollegeSortedZoneKey, number> = {
@@ -889,11 +852,11 @@ const CollegeSortedSlide = () => {
     for (const key of COLLEGE_SORTED_ZONE_KEYS) {
       const id = window.setTimeout(() => {
         if (!isActiveRef.current || userControlRef.current) return;
-        playZoneRef.current(key, { loop: false });
+        playZoneRef.current(key);
       }, delays[key]);
       staggerTimersRef.current.push(id);
     }
-  }, [clearStaggerTimers, resetAllZones, swiper]);
+  }, [clearStaggerTimers, swiper]);
 
   const releaseUserControl = useCallback(() => {
     userControlRef.current = false;
@@ -909,140 +872,153 @@ const CollegeSortedSlide = () => {
       userControlRef.current = true;
       clearStaggerTimers();
 
-      // Hover should only draw the selected character; the other zones stay on
-      // the base image so their video backplates do not show.
+      // Only the chosen character moves; the others go back to the photo.
       for (const key of COLLEGE_SORTED_ZONE_KEYS) {
-        if (key === zoneKey) continue;
-        const video = videoRefs.current[key];
-        if (!video) continue;
-        video.pause();
-        video.loop = false;
-        zoneStateRef.current[key] = "idle";
-        try {
-          video.currentTime = COLLEGE_SORTED_ZONE_STARTS[key];
-        } catch {
-          /* ignore */
-        }
+        if (key !== zoneKey) restZone(key);
       }
-
-      drawFrame();
-      playZone(zoneKey, { loop: true });
+      playZone(zoneKey);
     },
-    [clearStaggerTimers, drawFrame, playZone],
+    [clearStaggerTimers, playZone, restZone],
   );
 
   useEffect(() => {
-    const base = baseImgRef.current;
-
-    const onBase = () => drawFrame();
-    if (base?.complete) onBase();
-    else base?.addEventListener("load", onBase, { once: true });
-
     const onEnded = (zoneKey: CollegeSortedZoneKey) => () => {
-      if (userControlRef.current) return;
       if (zoneStateRef.current[zoneKey] !== "playing") return;
 
-      // Keep the filled basket visible while later characters catch up
-      zoneStateRef.current[zoneKey] = "held";
-      const video = videoRefs.current[zoneKey];
-      if (video) {
-        try {
-          if (video.duration && Number.isFinite(video.duration)) {
-            video.currentTime = Math.max(0, video.duration - 0.05);
-          }
-        } catch {
-          /* ignore */
-        }
-        video.pause();
+      // The last picture looks like the photo, so fading to it goes unnoticed
+      restZone(zoneKey);
+      if (userControlRef.current) {
+        // still chosen by the visitor: keep going
+        zoneStateRef.current[zoneKey] = "playing";
+        return;
       }
-      drawFrame();
+      zoneStateRef.current[zoneKey] = "held";
 
       const allHeld = COLLEGE_SORTED_ZONE_KEYS.every(
         (key) => zoneStateRef.current[key] === "held",
       );
 
       // All three videos done → hold here; the shared countdown advances slides.
-      if (isActiveRef.current && !userControlRef.current && allHeld) {
+      if (isActiveRef.current && allHeld) {
         restartTimerRef.current = window.setTimeout(() => {
           if (!isActiveRef.current || userControlRef.current) return;
+          // out of view: Banner starts it again when the visitor scrolls back up
+          if (!onScreenRef.current) return;
           swiperInstanceRef.current?.autoplay?.start();
         }, COLLEGE_SORTED_RESTART_MS);
       }
     };
 
-    let loadStarted = false;
-    const startVideoLoads: Array<() => void> = [];
-
-    const endedHandlers = COLLEGE_SORTED_ZONE_KEYS.map((key) => {
-      const video = videoRefs.current[key];
-      const handler = onEnded(key);
-      if (video) {
-        video.muted = true;
-        video.addEventListener("ended", handler);
-        // Start downloading once (load() restarts a download already in progress, which made every
-        // video download twice); playZone() still calls load() itself if a video is needed sooner
-        startVideoLoads.push(() => {
-          video.preload = "auto";
-          if (video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
-        });
-        // Warm decode so the first stagger is snappy
-        const warm = () => {
-          const p = video.play();
-          if (p) {
-            void p
-              .then(() => {
-                video.pause();
-                video.currentTime = COLLEGE_SORTED_ZONE_STARTS[key];
-              })
-              .catch(() => undefined);
-          }
-        };
-        if (video.readyState >= 2) warm();
-        else video.addEventListener("loadeddata", warm, { once: true });
-      }
-      return { video, handler };
+    const videos = COLLEGE_SORTED_ZONE_KEYS.map((key) => ({
+      key,
+      video: videoRefs.current[key],
+      handler: onEnded(key),
+    }));
+    videos.forEach(({ video, handler }) => {
+      if (!video) return;
+      video.muted = true;
+      video.addEventListener("ended", handler);
     });
 
+    // Computers: download them once the page itself is loaded, so they don't compete with the page's own
+    // images, fonts and scripts (runVideo fetches a video by itself if it is needed sooner).
     const loadVideos = () => {
-      if (loadStarted) return;
-      loadStarted = true;
-      startVideoLoads.forEach((start) => start());
+      videos.forEach(({ key, video }) => {
+        if (!video) return;
+        video.preload = "auto";
+        giveSource(key);
+      });
     };
     if (document.readyState === "complete") loadVideos();
     else window.addEventListener("load", loadVideos, { once: true });
 
     return () => {
       window.removeEventListener("load", loadVideos);
-      stopLoop();
       clearStaggerTimers();
-      endedHandlers.forEach(({ video, handler }) => {
+      videos.forEach(({ video, handler }) => {
         video?.removeEventListener("ended", handler);
       });
     };
-  }, [clearStaggerTimers, drawFrame, stopLoop]);
+  }, [clearStaggerTimers, giveSource, restZone]);
+
+  // Phones and tablets: the videos have been running since long before this script was ready. Carry on from
+  // there: what already moves stays in view, and from now on this component decides (data-ready, _banner.scss).
+  useEffect(() => {
+    COLLEGE_SORTED_ZONE_KEYS.forEach((key) => {
+      const video = videoRefs.current[key];
+      if (!video) return;
+      video.autoplay = false;
+      if (video.paused && !video.ended) return;
+      steadyRef.current[key] = true;
+      if (!video.ended) video.setAttribute("data-playing", "");
+    });
+    stageRef.current?.setAttribute("data-ready", "");
+  }, []);
+
+  // First time: on a slow connection, or while the browser is still busy opening the page, a video keeps
+  // stopping for a moment and the character would freeze mid-air. So it runs unseen, with the photo in view,
+  // until it is loaded far enough and has run a little while without a stop; then it begins from its start.
+  useEffect(() => {
+    const listeners = new AbortController();
+    const timers: Partial<Record<CollegeSortedZoneKey, number>> = {};
+    const { signal } = listeners;
+
+    COLLEGE_SORTED_ZONE_KEYS.forEach((key) => {
+      const video = videoRefs.current[key];
+      if (!video) return;
+      let firstRun = 0;
+      const stopped = () => window.clearTimeout(timers[key]);
+      const running = () => {
+        stopped();
+        if (steadyRef.current[key]) return;
+        firstRun ||= performance.now();
+        const longest = firstRun + COLLEGE_SORTED_LONGEST_WAIT_MS - performance.now();
+        timers[key] = window.setTimeout(() => {
+          if (video.paused || video.readyState < HTMLMediaElement.HAVE_ENOUGH_DATA)
+            return;
+          steadyRef.current[key] = true;
+          video.currentTime = 0;
+          showVideo(key);
+        }, Math.max(0, Math.min(COLLEGE_SORTED_STEADY_MS, longest)));
+      };
+      video.addEventListener("playing", running, { signal });
+      video.addEventListener("canplaythrough", running, { signal });
+      video.addEventListener("waiting", stopped, { signal });
+      video.addEventListener("pause", stopped, { signal });
+    });
+
+    return () => {
+      listeners.abort();
+      Object.values(timers).forEach((id) => window.clearTimeout(id));
+    };
+  }, [showVideo]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || typeof IntersectionObserver === "undefined") return;
+    const stage = stageRef.current;
+    if (!stage || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(([entry]) => {
       onScreenRef.current = entry.isIntersecting;
-      if (entry.isIntersecting) drawFrame();
+      for (const key of COLLEGE_SORTED_ZONE_KEYS) {
+        if (zoneStateRef.current[key] !== "playing") continue;
+        if (entry.isIntersecting) runVideo(key);
+        else videoRefs.current[key]?.pause();
+      }
     });
-    observer.observe(canvas);
+    observer.observe(stage);
     return () => observer.disconnect();
-  }, [drawFrame]);
+  }, [runVideo]);
 
   useEffect(() => {
     if (isActive) {
       userControlRef.current = false;
       startAutoCycle();
+      // the slide leaves. (Not when it isn't active *yet*: on phones the videos already run by then.)
       return () => {
         pauseToBase();
       };
     }
 
     userControlRef.current = false;
-    pauseToBase();
   }, [isActive, pauseToBase, startAutoCycle]);
 
   return (
@@ -1086,40 +1062,43 @@ const CollegeSortedSlide = () => {
         </div>
       </div>
 
-      <div className="college-sorted-slide__stage">
-        <img
-          ref={baseImgRef}
-          className="college-sorted-slide__asset"
-          src={collegeSortedBaseImgProps.src}
-          srcSet={collegeSortedBaseImgProps.srcSet}
-          sizes="100vw"
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-        />
-        {COLLEGE_SORTED_ZONES.map((zone) => (
-          <video
-            key={zone.key}
-            ref={(el) => {
-              videoRefs.current[zone.key] = el;
-            }}
-            className="college-sorted-slide__asset"
-            src={zone.src}
-            muted
-            playsInline
-            // loaded once the page has finished loading (see effect below) so the ~10MB of video
-            // doesn't compete with the page's own images, fonts and scripts
-            preload="none"
+      <div ref={stageRef} className="college-sorted-slide__stage">
+        <div className="college-sorted-slide__scene">
+          <img
+            className="college-sorted-slide__frame"
+            src={collegeSortedBaseImgProps.src}
+            srcSet={collegeSortedBaseImgProps.srcSet}
+            sizes="100vw"
+            alt=""
             aria-hidden="true"
+            draggable={false}
           />
-        ))}
-        <canvas
-          ref={canvasRef}
-          className="college-sorted-slide__frame college-sorted-slide__frame--canvas"
-          width={1920}
-          height={1080}
-          aria-hidden="true"
-        />
+          {COLLEGE_SORTED_ZONES.map((zone) => (
+            <video
+              key={zone.key}
+              ref={(el) => {
+                videoRefs.current[zone.key] = el;
+              }}
+              className="college-sorted-slide__zone"
+              style={{
+                left: `${(zone.x / 1920) * 100}%`,
+                width: `${(zone.w / 1920) * 100}%`,
+              }}
+              // Phones and tablets: the browser starts the video by itself, without waiting for this
+              // script, which can take a phone ten seconds. A computer matches neither <source>: its
+              // script is quick and brings the full size file (giveSource).
+              autoPlay
+              muted
+              playsInline
+              disablePictureInPicture
+              disableRemotePlayback
+              aria-hidden="true"
+            >
+              <source media={COLLEGE_SORTED_PHONE_QUERY} src={zone.phoneSrc} type="video/mp4" />
+              <source media={COLLEGE_SORTED_HANDHELD_QUERY} src={zone.src} type="video/mp4" />
+            </video>
+          ))}
+        </div>
 
         <div
           className="college-sorted-slide__hotspots"
@@ -1133,7 +1112,9 @@ const CollegeSortedSlide = () => {
                 activeZone === zone.key ? " is-active" : ""
               }`}
               aria-label={zone.label}
-              onMouseEnter={() => takeUserControl(zone.key)}
+              // "over", not "enter": when the slider re-orders its slides under a resting mouse, the browser says
+              // the next move comes from the slider itself, and then React leaves out onMouseEnter
+              onMouseOver={() => takeUserControl(zone.key)}
               onFocus={() => takeUserControl(zone.key)}
               onBlur={releaseUserControl}
               onClick={() =>
@@ -1164,25 +1145,27 @@ const Banner: React.FC = () => {
   const [isWide, setIsWide] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
   const [bannerOffscreen, setBannerOffscreen] = useState(false);
-  const [bannerCountdown, setBannerCountdown] = useState(
-    BANNER_DEFAULT_COUNTDOWN_START,
-  );
-  const [bannerCountdownVersion, setBannerCountdownVersion] = useState(0);
+  // seconds until the next slide; a new object restarts the wait
+  const [bannerCountdown, setBannerCountdown] = useState({
+    seconds: BANNER_DEFAULT_COUNTDOWN_START,
+  });
   // WCAG 2.2.2 Pause, Stop, Hide: the banner changes slides by itself, so visitors can pause it
   // (button under the slider). Visitors who ask for reduced motion start paused.
   const [bannerPaused, setBannerPaused] = useState(false);
   const bannerPausedRef = useRef(false);
   const bannerRef = useRef<HTMLElement | null>(null);
   const swiperRef = useRef<SwiperType | null>(null);
+  // the banner a dot is moving to; the ones passed on the way change neither the height nor the countdown
+  const dotTargetRef = useRef<number | null>(null);
 
   const resetBannerCountdown = useCallback(() => {
-    setBannerCountdown(getBannerCountdownStart(swiperRef.current));
-    setBannerCountdownVersion((version) => version + 1);
+    setBannerCountdown({ seconds: getBannerCountdownStart(swiperRef.current) });
   }, []);
 
   const advanceBannerSlide = useCallback(() => {
     const swiper = swiperRef.current;
     if (!swiper || swiper.destroyed) return;
+    if (dotTargetRef.current !== null) return; // a dot is moving the slider; the countdown starts again after it
 
     const currentIndex = swiper.activeIndex;
     swiper.allowSlideNext = true;
@@ -1205,22 +1188,55 @@ const Banner: React.FC = () => {
   // own slideToLoop picks the shortest way round, which sometimes slid a banner in from the left.
   const goForwardTo = useCallback((targetRealIndex: number) => {
     const swiper = swiperRef.current;
-    if (!swiper || swiper.destroyed || swiper.animating) return;
+    // (tapped while the slider changes by itself: step() below waits for that to finish)
+    if (!swiper || swiper.destroyed || dotTargetRef.current !== null) return;
     const count = new Set(
       swiper.slides.map((el) => (el as HTMLElement).getAttribute("data-swiper-slide-index")),
     ).size;
     let steps = (targetRealIndex - swiper.realIndex + count) % count;
-    if (!steps) return;
-    const stepSpeed =
-      steps === 1 ? BANNER_TRANSITION_SPEED_MS : Math.max(260, Math.round(BANNER_TRANSITION_SPEED_MS / steps));
+    if (!steps) {
+      resetBannerCountdown(); // the dot of the banner in view: it stays for its full time
+      return;
+    }
+    dotTargetRef.current = targetRealIndex;
+    let stepSpeed: number | undefined;
+    // Look every frame whether the step is done and the chosen banner is there. Swiper's
+    // slideChangeTransitionEnd is no help: on phones (automatic height) it doesn't come, so a dot only moved
+    // one banner, and on computers one step could be counted twice, so it stopped one banner too early.
     const step = () => {
       if (swiper.destroyed) return;
-      steps -= 1;
-      if (steps > 0) swiper.once("slideChangeTransitionEnd", step);
-      swiper.slideNext(stepSpeed, true);
+      if (!swiper.animating) {
+        if (!steps || swiper.realIndex === targetRealIndex) {
+          dotTargetRef.current = null;
+          resetBannerCountdown();
+          return;
+        }
+        if (steps > 1 && window.matchMedia(BANNER_MOBILE_QUERY).matches) {
+          // Phones: one normal slide straight to the chosen banner. The ones in between are invisible there, and
+          // drawing them one after the other took a slow phone several seconds. If the chosen one doesn't lie
+          // to the right yet, the first banners go round to the end, the way Swiper's own loop does it.
+          const missing = swiper.activeIndex + steps - (swiper.slides.length - 1);
+          if (missing > 0) {
+            swiper.slides.slice(0, missing).forEach((el) => swiper.wrapperEl.append(el));
+            swiper.updateSlides();
+            swiper.allowSlidePrev = true;
+            swiper.slideTo(swiper.activeIndex - missing, 0, false);
+            swiper.allowSlidePrev = false;
+            void swiper.wrapperEl.offsetWidth; // the new places must count before the slide starts
+          }
+          swiper.slideTo(swiper.activeIndex + steps, BANNER_TRANSITION_SPEED_MS);
+          steps = 0;
+        } else {
+          // on computers all the steps together take as long as one normal slide change
+          stepSpeed ??= Math.round(BANNER_TRANSITION_SPEED_MS / steps);
+          steps -= 1;
+          swiper.slideNext(stepSpeed, true);
+        }
+      }
+      window.requestAnimationFrame(step);
     };
     step();
-  }, []);
+  }, [resetBannerCountdown]);
 
   // dots: forward to the chosen banner (pagination clicks are ours, not Swiper's)
   useEffect(() => {
@@ -1237,7 +1253,9 @@ const Banner: React.FC = () => {
     return () => pagination.removeEventListener("click", onClick);
   });
 
-  useEffect(() => {
+  // layout effect: the slider must know the screen size before it is first painted, otherwise the side
+  // cards appear in one size and jump to another
+  useLayoutEffect(() => {
     const mq = window.matchMedia(BANNER_MOBILE_QUERY);
     const wide = window.matchMedia(BANNER_WIDE_QUERY);
     const tablet = window.matchMedia(BANNER_TABLET_QUERY);
@@ -1276,18 +1294,13 @@ const Banner: React.FC = () => {
   }, [bannerPaused, resetBannerCountdown]);
 
   useEffect(() => {
-    if (bannerPaused) return; // paused: no countdown, no automatic slide change
-    const countdownTimer = window.setTimeout(() => {
-      if (bannerCountdown <= 1) {
-        advanceBannerSlide();
-        return;
-      }
-
-      setBannerCountdown((current) => current - 1);
-    }, 1000);
+    // Paused, or scrolled out of view: no automatic slide change. (On phones every slide has its own
+    // height, so a change out of view made the page jump under the visitor's finger.)
+    if (bannerPaused || bannerOffscreen) return;
+    const countdownTimer = window.setTimeout(advanceBannerSlide, bannerCountdown.seconds * 1000);
 
     return () => window.clearTimeout(countdownTimer);
-  }, [advanceBannerSlide, bannerCountdown, bannerCountdownVersion, bannerPaused]);
+  }, [advanceBannerSlide, bannerCountdown, bannerOffscreen, bannerPaused]);
 
   useEffect(() => {
     const el = bannerRef.current;
@@ -1450,6 +1463,42 @@ const Banner: React.FC = () => {
     };
   }, [syncSlideSize]);
 
+  // Swiper's own size watcher is off (see resizeObserver below). This one tells the slider what it needs to know:
+  // - its width: another window size, a turned phone, or a larger text size from the Accessibility panel
+  //   (that one comes without a window resize);
+  // - on phones and tablets the height of the banner in view, when a phone is turned or a picture comes late.
+  useEffect(() => {
+    const swiper = swiperRef.current;
+    if (!swiper?.el) return;
+    let width = swiper.el.clientWidth;
+    let frame = 0;
+    let heightChanged = false;
+    const observer = new ResizeObserver((entries) => {
+      if (swiper.destroyed) return;
+      const active = swiper.slides[swiper.activeIndex];
+      if (entries.some((entry) => active?.contains(entry.target))) heightChanged = true;
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        if (swiper.destroyed) return;
+        if (swiper.el.clientWidth !== width) {
+          width = swiper.el.clientWidth;
+          swiper.update();
+        }
+        const handheld =
+          window.matchMedia(BANNER_MOBILE_QUERY).matches || window.matchMedia(BANNER_TABLET_QUERY).matches;
+        const passing = dotTargetRef.current !== null && swiper.realIndex !== dotTargetRef.current;
+        if (heightChanged && handheld && !passing) syncSlideSize(swiper, swiper.animating);
+        heightChanged = false;
+      });
+    });
+    observer.observe(swiper.el);
+    swiper.el.querySelectorAll(".banner-slide").forEach((banner) => observer.observe(banner));
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(frame);
+    };
+  }, [syncSlideSize]);
+
   useEffect(() => {
     // Mobile and tablet (tallest-slide lock) both depend on image heights, so re-measure on load
     if (!isMobile && !window.matchMedia(BANNER_TABLET_QUERY).matches) return;
@@ -1578,8 +1627,17 @@ const Banner: React.FC = () => {
             speed={BANNER_TRANSITION_SPEED_MS}
             autoHeight={isMobile}
             watchOverflow
+            // Swiper's own size watcher also answers every change of HEIGHT. On phones and tablets each banner
+            // has its own, so while the height changed it kept putting the slider back where it was a frame
+            // earlier: dots ended up on another banner. The effect above watches what does matter.
+            resizeObserver={false}
+            updateOnWindowResize={false}
             allowTouchMove
             pagination={{ clickable: false }}
+            // the first banner starts the slideshow again when its videos are over: not if the visitor paused it
+            onAutoplayStart={(swiper) => {
+              if (bannerPausedRef.current) swiper.autoplay.stop();
+            }}
             onSwiper={(swiper) => {
               swiperRef.current = swiper;
               resetBannerCountdown();
@@ -1588,6 +1646,8 @@ const Banner: React.FC = () => {
               window.setTimeout(() => syncSlideSize(swiper), 800);
             }}
             onSlideChange={(swiper) => {
+              // a banner that a dot only passes on its way
+              if (dotTargetRef.current !== null && swiper.realIndex !== dotTargetRef.current) return;
               resetBannerCountdown();
               // tablets: set the new height at once; CSS animates it with the slide (see syncSlideSize)
               if (isTablet) {

@@ -1722,3 +1722,72 @@ html.a11y-no-motion *::after {
   line-height: 20px;
   color: #161439;
 }
+
+/* ── Before JavaScript starts the sliders ──────────────────────────────────────────────────────
+   The sliders get their final size from JavaScript. Until then every slide counted, so the page was
+   first too tall and then jumped (up to 440px on phones, 560px in the courses section). These rules
+   give the first paint the same size as the finished slider and stop applying once it has started. */
+
+/* banner, up to 991px: as tall as its first slide */
+@media (max-width: 991.98px) {
+  .banner-swiper:not(.swiper-initialized) .swiper-slide:not(:first-child) {
+    height: 0 !important;
+    overflow: hidden;
+  }
+}
+/* banner, from 768px: the final height includes the dots' space (its bottom padding in _banner.scss) */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .banner-swiper:not([style*="height"]) {
+    margin-bottom: -28px;
+  }
+}
+@media (min-width: 992px) {
+  .banner-swiper:not([style*="height"]) {
+    margin-bottom: -52px;
+  }
+}
+
+/* banner, from 768px: the side cards appear together once the slider has put them in place */
+@media (min-width: 768px) {
+  .banner-swiper:not(.swiper-initialized) .swiper-slide:not(:first-child) {
+    visibility: hidden;
+  }
+}
+
+/* courses: the number of cards per row and the gaps from CourseArea.tsx ("breakpoints") */
+.courses-swiper-active:not(.swiper-initialized) .swiper-slide {
+  --cards: 1;
+  --gap: 30px;
+  width: calc((100% - (var(--cards) - 1) * var(--gap)) / var(--cards));
+  margin-right: var(--gap);
+}
+@media (min-width: 600px) {
+  .courses-swiper-active:not(.swiper-initialized) .swiper-slide {
+    --cards: 2;
+    --gap: 20px;
+  }
+}
+@media (min-width: 768px) {
+  .courses-swiper-active:not(.swiper-initialized) .swiper-slide {
+    --cards: 3;
+    --gap: 16px;
+  }
+}
+@media (min-width: 992px) {
+  .courses-swiper-active:not(.swiper-initialized) .swiper-slide {
+    --gap: 24px;
+  }
+}
+@media (min-width: 1200px) {
+  .courses-swiper-active:not(.swiper-initialized) .swiper-slide {
+    --cards: 4;
+    --gap: 30px;
+  }
+}
+
+/* sections out of view rest (src/components/common/PauseOffscreenAnimations.tsx) */
+[data-offscreen] *,
+[data-offscreen] *::before,
+[data-offscreen] *::after {
+  animation-play-state: paused !important;
+}

@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import { TreePlayer } from "./ChristmasTree";
 import ChristmasSnowmanTree from "./ChristmasSnowmanTree";
+import { useMedia } from "./useMedia";
 
 // px between the tree and the nearest menu link's box; the links' own 16px side padding
 // (.header-one-nav in _header.scss) makes it ~44px to the text
@@ -61,12 +62,13 @@ const CSS = `
 
 const ChristmasNavTrees = ({ side }: { side: "left" | "right" }) => {
   const [still, setStill] = useState<boolean | null>(null);
+  const wide = useMedia("(min-width: 1400px)");
 
   useEffect(() => {
     setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
-  if (still === null) return null;
+  if (still === null || !wide) return null;
   return (
     <div className="xmas-nav-anchor" aria-hidden="true">
       {side === "left" ? (

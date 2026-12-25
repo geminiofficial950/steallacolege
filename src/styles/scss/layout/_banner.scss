@@ -3518,10 +3518,12 @@
   }
 }
 
+/* moved with transform (not "left"), so the browser doesn't lay the page out again on every frame:
+   from -55% to 115% of the parent = 4.0476 of its own 42% width */
 @keyframes educateExcelHighlightShine {
   0%,
   42% {
-    left: -55%;
+    transform: translateX(0) skewX(-18deg);
     opacity: 0;
   }
 
@@ -3531,7 +3533,7 @@
 
   78%,
   100% {
-    left: 115%;
+    transform: translateX(404.76%) skewX(-18deg);
     opacity: 0;
   }
 }
@@ -4505,27 +4507,55 @@
     }
   }
 
-  &__asset {
+  // Same box as the 16:9 photo inside the stage: as wide as the photo, resting on the bottom edge. The
+  // photo and the three character videos share it, so they always line up.
+  &__scene {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
+    bottom: 0;
+    left: 50%;
+    z-index: 2;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    transform: translateX(-50%);
     pointer-events: none;
-    overflow: hidden;
   }
 
-  &__frame {
+  &__frame,
+  &__zone {
     position: absolute;
-    inset: 0;
-    width: 100%;
+    top: 0;
     height: 100%;
     object-fit: contain;
     object-position: center bottom;
-    background: var(--college-sorted-bg);
-    pointer-events: none;
+  }
 
-    &--canvas {
-      z-index: 2;
+  &__frame {
+    left: 0;
+    width: 100%;
+  }
+
+  // A character moves on top of the photo and fades in and out over it (COLLEGE_SORTED_FADE_MS in Banner.tsx)
+  &__zone {
+    object-fit: fill; // its box has the shape of the video; the phone files are rounded to whole pixels
+    opacity: 0;
+    transition: opacity 0.3s ease;
+
+    &[data-playing] {
+      opacity: 1;
+    }
+
+    // Phones and tablets: the browser starts the videos long before the page's script is ready (data-ready),
+    // so until then they simply show. Their first picture looks like the photo underneath.
+    @media #{$md} {
+      .college-sorted-slide__stage:not([data-ready]) & {
+        opacity: 1;
+      }
+    }
+
+    // an iPhone in Low Power Mode doesn't start videos by itself: just the photo then, no play button on it
+    &::-webkit-media-controls-start-playback-button {
+      display: none !important;
     }
   }
 
@@ -4619,13 +4649,13 @@
       min-height: 0;
     }
 
-    &__frame--canvas {
+    &__scene {
       position: relative;
-      inset: auto;
-      display: block;
+      bottom: auto;
+      left: auto;
       width: 100%;
       height: auto;
-      max-width: 100%;
+      transform: none;
     }
 
     &__hotspots {
@@ -5333,6 +5363,25 @@
 }
 
 /* Pause heavy banner motion when scrolled out of view — smoother page scroll */
+/* only the banner on show (and, on desktop, the two side cards) moves; the slides waiting out of
+   sight rest until their turn */
+.banner-swiper .swiper-slide:not(.swiper-slide-active, .swiper-slide-prev, .swiper-slide-next) {
+  *,
+  *::before,
+  *::after {
+    animation-play-state: paused !important;
+  }
+}
+@media (max-width: 991.98px) {
+  .banner-swiper .swiper-slide:not(.swiper-slide-active) {
+    *,
+    *::before,
+    *::after {
+      animation-play-state: paused !important;
+    }
+  }
+}
+
 .banner-area--offscreen {
   iframe {
     visibility: hidden;
@@ -5393,7 +5442,7 @@ $banner-landscape: "(min-width: 640px) and (max-width: 991.98px) and (orientatio
     padding-bottom: 26px;
   }
 
-  /* Slide 1 — Students Benefits (canvas stage) */
+  /* Slide 1 — Students Benefits (photo + videos) */
   .banner-swiper .college-sorted-slide {
     min-height: 0;
     --college-sorted-copy-gap: 8px;
