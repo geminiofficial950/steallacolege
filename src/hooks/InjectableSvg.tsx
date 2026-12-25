@@ -28,6 +28,9 @@ const InjectableSvg: React.FC<InjectableSvgProps> = ({ src, alt = '', className 
                   const vivusInstance = new Vivus(svgElement as unknown as HTMLElement, {
                      duration: 80,
                      file: src,
+                     // drawn at once below and again on hover: without this every icon kept
+                     // measuring its position on each scroll event
+                     start: 'manual',
                   });
 
                   vivusInstance.finish(); 

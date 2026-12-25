@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Providers from "./providers";
 import StyledJsxRegistry from "./StyledJsxRegistry";
 import "../styles/index.scss";
+import "../styles/fonts.css";
 import Script from "next/script";
 import { Inter, Poppins } from "next/font/google";
 import Analytics from "@/components/Analytics";
@@ -13,6 +14,7 @@ import Toast from "@/components/Toast";
 import IssuedModal from "@/components/IssuedModal";
 import DownloadModal from "@/components/DownloadModal";
 import FloatingCall from "@/components/common/FloatingCall";
+import PauseOffscreenAnimations from "@/components/common/PauseOffscreenAnimations";
 import { A11Y_BOOT_SCRIPT } from "@/components/accessibility/a11yBoot";
 import { ContentProvider } from "@/context/ContentContext";
 import { getBlogSummaries, getCourseCards } from "@/lib/content";
@@ -111,10 +113,6 @@ export default async function RootLayout({
       <head>
         {/* visitor's saved accessibility settings, applied before first paint (no flash) */}
         <script dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&family=Roboto:wght@400;500;700&display=swap" />
         {/* ── Font preloads: discovered 789ms late in CSS chain ── */}
         <link
           rel="preload"
@@ -193,6 +191,7 @@ export default async function RootLayout({
               <IssuedModal />
               <DownloadModal />
               <FloatingCall />
+              <PauseOffscreenAnimations />
             </ContentProvider>
           </AppProvider>
         </Providers>

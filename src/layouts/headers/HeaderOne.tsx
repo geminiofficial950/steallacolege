@@ -66,7 +66,16 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
   // which drops into a V-shaped tab under the bar. The bar itself never changes height.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    // once per frame at most: scroll events come faster than the screen refreshes, and reading the
+    // scroll position makes the browser recalculate the page layout
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        setScrolled(window.scrollY > 40);
+      });
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     // re-check once scrolling has settled (and after back/forward cache restores), so the logo
@@ -74,6 +83,7 @@ const HeaderOne = ({ christmas = false }: { christmas?: boolean }) => {
     window.addEventListener("scrollend", onScroll);
     window.addEventListener("pageshow", onScroll);
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("scrollend", onScroll);
       window.removeEventListener("pageshow", onScroll);

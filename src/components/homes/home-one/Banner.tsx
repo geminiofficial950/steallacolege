@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { Swiper, SwiperSlide, useSwiper, useSwiperSlide } from "swiper/react";
@@ -731,6 +731,8 @@ const CollegeSortedSlide = () => {
   const rafRef = useRef<number | null>(null);
   // false while the banner is scrolled out of view — no point repainting a canvas nobody sees
   const onScreenRef = useRef(true);
+  // true when a video has a new picture to show (see the loop below)
+  const newFrameRef = useRef(true);
   const staggerTimersRef = useRef<number[]>([]);
   const restartTimerRef = useRef<number | null>(null);
   const userControlRef = useRef(false);
@@ -786,8 +788,20 @@ const CollegeSortedSlide = () => {
 
   const startLoop = useCallback(() => {
     if (rafRef.current != null) return;
+    // The videos have ~25 pictures a second and screens refresh 60-120 times: repaint the canvas only
+    // when a video really has a new picture. Older browsers can't tell us, so they repaint each time.
+    const canTell = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
+    newFrameRef.current = true;
     const tick = () => {
-      if (onScreenRef.current) drawFrame();
+      // out of view: rest; the observer below starts the loop again
+      if (!onScreenRef.current) {
+        rafRef.current = null;
+        return;
+      }
+      if (newFrameRef.current || !canTell) {
+        newFrameRef.current = false;
+        drawFrame();
+      }
       // Nothing playing (all idle / held on their last frame) → the canvas is static, so stop
       // repainting it 60×/s; playZone() restarts the loop when a video plays again.
       const anyPlaying = COLLEGE_SORTED_ZONE_KEYS.some(
@@ -965,6 +979,8 @@ const CollegeSortedSlide = () => {
       if (isActiveRef.current && !userControlRef.current && allHeld) {
         restartTimerRef.current = window.setTimeout(() => {
           if (!isActiveRef.current || userControlRef.current) return;
+          // out of view: Banner starts it again when the visitor scrolls back up
+          if (!onScreenRef.current) return;
           swiperInstanceRef.current?.autoplay?.start();
         }, COLLEGE_SORTED_RESTART_MS);
       }
@@ -1022,15 +1038,31 @@ const CollegeSortedSlide = () => {
   }, [clearStaggerTimers, drawFrame, stopLoop]);
 
   useEffect(() => {
+    const stops = COLLEGE_SORTED_ZONE_KEYS.map((key) => {
+      const video = videoRefs.current[key];
+      if (!video || !("requestVideoFrameCallback" in video)) return () => undefined;
+      let id = 0;
+      const onFrame = () => {
+        newFrameRef.current = true;
+        id = video.requestVideoFrameCallback(onFrame);
+      };
+      id = video.requestVideoFrameCallback(onFrame);
+      return () => video.cancelVideoFrameCallback(id);
+    });
+    return () => stops.forEach((stop) => stop());
+  }, []);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(([entry]) => {
       onScreenRef.current = entry.isIntersecting;
-      if (entry.isIntersecting) drawFrame();
+      // draws once, and keeps going only while a video plays
+      if (entry.isIntersecting) startLoop();
     });
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [drawFrame]);
+  }, [startLoop]);
 
   useEffect(() => {
     if (isActive) {
@@ -1164,10 +1196,10 @@ const Banner: React.FC = () => {
   const [isWide, setIsWide] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
   const [bannerOffscreen, setBannerOffscreen] = useState(false);
-  const [bannerCountdown, setBannerCountdown] = useState(
-    BANNER_DEFAULT_COUNTDOWN_START,
-  );
-  const [bannerCountdownVersion, setBannerCountdownVersion] = useState(0);
+  // seconds until the next slide; a new object restarts the wait
+  const [bannerCountdown, setBannerCountdown] = useState({
+    seconds: BANNER_DEFAULT_COUNTDOWN_START,
+  });
   // WCAG 2.2.2 Pause, Stop, Hide: the banner changes slides by itself, so visitors can pause it
   // (button under the slider). Visitors who ask for reduced motion start paused.
   const [bannerPaused, setBannerPaused] = useState(false);
@@ -1176,8 +1208,7 @@ const Banner: React.FC = () => {
   const swiperRef = useRef<SwiperType | null>(null);
 
   const resetBannerCountdown = useCallback(() => {
-    setBannerCountdown(getBannerCountdownStart(swiperRef.current));
-    setBannerCountdownVersion((version) => version + 1);
+    setBannerCountdown({ seconds: getBannerCountdownStart(swiperRef.current) });
   }, []);
 
   const advanceBannerSlide = useCallback(() => {
@@ -1237,7 +1268,9 @@ const Banner: React.FC = () => {
     return () => pagination.removeEventListener("click", onClick);
   });
 
-  useEffect(() => {
+  // layout effect: the slider must know the screen size before it is first painted, otherwise the side
+  // cards appear in one size and jump to another
+  useLayoutEffect(() => {
     const mq = window.matchMedia(BANNER_MOBILE_QUERY);
     const wide = window.matchMedia(BANNER_WIDE_QUERY);
     const tablet = window.matchMedia(BANNER_TABLET_QUERY);
@@ -1276,18 +1309,13 @@ const Banner: React.FC = () => {
   }, [bannerPaused, resetBannerCountdown]);
 
   useEffect(() => {
-    if (bannerPaused) return; // paused: no countdown, no automatic slide change
-    const countdownTimer = window.setTimeout(() => {
-      if (bannerCountdown <= 1) {
-        advanceBannerSlide();
-        return;
-      }
-
-      setBannerCountdown((current) => current - 1);
-    }, 1000);
+    // Paused, or scrolled out of view: no automatic slide change. (On phones every slide has its own
+    // height, so a change out of view made the page jump under the visitor's finger.)
+    if (bannerPaused || bannerOffscreen) return;
+    const countdownTimer = window.setTimeout(advanceBannerSlide, bannerCountdown.seconds * 1000);
 
     return () => window.clearTimeout(countdownTimer);
-  }, [advanceBannerSlide, bannerCountdown, bannerCountdownVersion, bannerPaused]);
+  }, [advanceBannerSlide, bannerCountdown, bannerOffscreen, bannerPaused]);
 
   useEffect(() => {
     const el = bannerRef.current;

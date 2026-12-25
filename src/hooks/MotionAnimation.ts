@@ -14,13 +14,17 @@ const MotionAnimation = () => {
         ticking = false;
 
         const wraps = document.querySelectorAll(".tg-motion-effects");
-        wraps.forEach((wrap) => {
+        // read every position first, then move things: mixing the two makes the browser recalculate
+        // the page layout again and again
+        const measured = Array.from(wraps, (wrap) => ({ wrap, rect: wrap.getBoundingClientRect() }));
+        measured.forEach(({ wrap, rect }) => {
+          if (rect.bottom < 0 || rect.top > window.innerHeight) return; // out of view
           const parallaxIt = (targetClass: string, movement: number) => {
             const target = wrap.querySelector(targetClass) as HTMLElement;
             if (!target) return;
 
-            const relX = e.pageX - wrap.getBoundingClientRect().left;
-            const relY = e.pageY - wrap.getBoundingClientRect().top;
+            const relX = e.pageX - rect.left;
+            const relY = e.pageY - rect.top;
 
             TweenMax.to(target, 1, {
               x:

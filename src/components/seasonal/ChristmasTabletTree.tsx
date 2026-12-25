@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { TreePlayer } from "./ChristmasTree";
 import ChristmasSnowmanTree from "./ChristmasSnowmanTree";
+import { useMedia } from "./useMedia";
 
 const CSS = `
   .xmas-tablet-tree { display: none; }
@@ -24,12 +25,13 @@ const CSS = `
 
 const ChristmasTabletTree = ({ side }: { side: "left" | "right" }) => {
   const [still, setStill] = useState<boolean | null>(null);
+  const tablet = useMedia("(min-width: 768px) and (max-width: 991.98px)");
 
   useEffect(() => {
     setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
-  if (still === null) return null;
+  if (still === null || !tablet) return null;
   return (
     <>
       {side === "left" ? (

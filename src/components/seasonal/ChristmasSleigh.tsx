@@ -12,9 +12,7 @@
 // Decorative: no text, ignores the pointer, hidden from screen readers, transform-only
 // movement, and not shown at all to visitors who ask for reduced motion.
 import { useEffect, useState } from "react";
-import { DotLottieReact, setWasmUrl } from "@lottiefiles/dotlottie-react";
-
-if (typeof window !== "undefined") setWasmUrl("/assets/christmas/dotlottie-player.wasm");
+import LottiePlayer from "./LottiePlayer";
 
 // In its 4:3 frame the team spans 67% of the width and 24% of the height, centred at 46.5% height,
 // so "top: calc(50% - 0.465 * frame height)" centres the team vertically on the navbar.
@@ -61,6 +59,8 @@ const CSS = `
   }
 `;
 
+const SLEIGH_RENDER_CONFIG = { freezeOnOffscreen: false, autoResize: true };
+
 const ChristmasSleigh = () => {
   const [show, setShow] = useState(false);
 
@@ -74,12 +74,11 @@ const ChristmasSleigh = () => {
       <div className="xmas-sleigh">
         {/* freezeOnOffscreen off: the sleigh starts off-screen and is carried in by CSS; with the
             default (on) the player can stay frozen and draw nothing */}
-        <DotLottieReact
+        <LottiePlayer
           src="/assets/christmas/santa-sleigh.json"
           loop
           autoplay
-          renderConfig={{ freezeOnOffscreen: false, autoResize: true }}
-          style={{ width: "100%", height: "100%" }}
+          renderConfig={SLEIGH_RENDER_CONFIG}
         />
       </div>
       <style>{CSS}</style>

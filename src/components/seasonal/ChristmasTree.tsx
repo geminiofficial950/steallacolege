@@ -5,23 +5,22 @@
 // component itself is unchanged. Wide screens only (≥1400px; narrower, the form needs that space).
 //
 // Playback: the tree grows in once when the band scrolls into view, then only the finished,
-// twinkling part loops — it never shrinks back to the pot. Played with @lottiefiles/dotlottie-react
-// (WebAssembly renderer, self-hosted in public/assets/christmas; it never runs code from the file).
+// twinkling part loops — it never shrinks back to the pot. Played by LottiePlayer.tsx.
 // Decorative: no text, ignores the pointer, hidden from screen readers; reduced-motion visitors get
 // the finished tree, still.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DotLottieReact, setWasmUrl, type DotLottie } from "@lottiefiles/dotlottie-react";
+import type { DotLottie, DotLottieWorker } from "@lottiefiles/dotlottie-react";
+import LottiePlayer from "./LottiePlayer";
+import { useMedia } from "./useMedia";
 
 const SRC = "/assets/christmas/christmas-tree.lottie";
 const LOOP_FROM = 0.3; // by 30% of the animation the tree has fully grown in
 
-if (typeof window !== "undefined") setWasmUrl("/assets/christmas/dotlottie-player.wasm");
-
 // The tree player, shared with the navbar trees (ChristmasNavTrees.tsx): grows in once, then loops
 // only the finished, twinkling part; `still` shows the finished tree with no motion.
 export function TreePlayer({ still }: { still: boolean }) {
-  const onPlayer = (player: DotLottie | null) => {
+  const onPlayer = (player: DotLottie | DotLottieWorker | null) => {
     if (!player) return;
     player.addEventListener("load", () => {
       const loopStart = Math.floor(player.totalFrames * LOOP_FROM);
@@ -39,13 +38,7 @@ export function TreePlayer({ still }: { still: boolean }) {
   };
 
   return (
-    <DotLottieReact
-      src={SRC}
-      autoplay={!still}
-      loop={false}
-      dotLottieRefCallback={onPlayer}
-      style={{ width: "100%", height: "100%" }}
-    />
+    <LottiePlayer src={SRC} autoplay={!still} loop={false} onPlayer={onPlayer} />
   );
 }
 
@@ -100,8 +93,10 @@ function Tree() {
 // Mounts the tree inside the newsletter band (which is position: relative) once it exists.
 const ChristmasTree = () => {
   const [target, setTarget] = useState<HTMLElement | null>(null);
+  const wide = useMedia("(min-width: 1400px)"); // the only screens that show it (CSS above)
 
   useEffect(() => {
+    if (!wide) return;
     // the band may not be in the DOM yet when this mounts: keep watching until it appears
     const find = () => document.querySelector<HTMLElement>(".newsletter__area");
     const found = find();
@@ -118,9 +113,9 @@ const ChristmasTree = () => {
     });
     mo.observe(document.body, { childList: true, subtree: true });
     return () => mo.disconnect();
-  }, []);
+  }, [wide]);
 
-  return target ? createPortal(<Tree />, target) : null;
+  return wide && target ? createPortal(<Tree />, target) : null;
 };
 
 export default ChristmasTree;

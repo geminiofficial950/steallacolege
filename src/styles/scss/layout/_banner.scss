@@ -3518,10 +3518,12 @@
   }
 }
 
+/* moved with transform (not "left"), so the browser doesn't lay the page out again on every frame:
+   from -55% to 115% of the parent = 4.0476 of its own 42% width */
 @keyframes educateExcelHighlightShine {
   0%,
   42% {
-    left: -55%;
+    transform: translateX(0) skewX(-18deg);
     opacity: 0;
   }
 
@@ -3531,7 +3533,7 @@
 
   78%,
   100% {
-    left: 115%;
+    transform: translateX(404.76%) skewX(-18deg);
     opacity: 0;
   }
 }
@@ -5333,6 +5335,25 @@
 }
 
 /* Pause heavy banner motion when scrolled out of view — smoother page scroll */
+/* only the banner on show (and, on desktop, the two side cards) moves; the slides waiting out of
+   sight rest until their turn */
+.banner-swiper .swiper-slide:not(.swiper-slide-active, .swiper-slide-prev, .swiper-slide-next) {
+  *,
+  *::before,
+  *::after {
+    animation-play-state: paused !important;
+  }
+}
+@media (max-width: 991.98px) {
+  .banner-swiper .swiper-slide:not(.swiper-slide-active) {
+    *,
+    *::before,
+    *::after {
+      animation-play-state: paused !important;
+    }
+  }
+}
+
 .banner-area--offscreen {
   iframe {
     visibility: hidden;
