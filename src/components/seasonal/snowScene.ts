@@ -172,6 +172,7 @@ export type SnowSize = { width: number; height: number; dpr: number };
 export type SnowScene = {
   resize: (size: SnowSize) => void;
   setIcons: (pixels: Uint8ClampedArray, side: number) => void;
+  rest: (rest: boolean) => void;
   dispose: () => void;
 };
 
@@ -339,7 +340,7 @@ export function createSnowScene(
   let elapsed = 0;
   let last = 0;
   let frame = 0;
-  renderer.setAnimationLoop((now) => {
+  const draw = (now: number) => {
     if (now - last < FRAME_MS) return;
     // at most 0.1s per frame: keeps the snow calm after the tab was hidden
     if (last) elapsed += Math.min((now - last) / 1000, 0.1);
@@ -352,11 +353,13 @@ export function createSnowScene(
       renderer.setRenderTarget(null);
     }
     renderer.render(scene, camera);
-  });
+  };
+  renderer.setAnimationLoop(draw);
 
   return {
     resize,
     setIcons,
+    rest: (rest) => renderer.setAnimationLoop(rest ? null : draw),
     dispose: () => {
       renderer.setAnimationLoop(null);
       iconTexture?.dispose();

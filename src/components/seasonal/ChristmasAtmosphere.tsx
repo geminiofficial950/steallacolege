@@ -15,7 +15,7 @@
 // All motion is computed in shaders from one time uniform — no per-flake JavaScript each frame — and
 // the scene (snowScene.ts) is drawn by a Web Worker, so it never holds up scrolling or clicks.
 // The canvas ignores the pointer, sits under the navbar, pixel ratio is capped, rendering pauses with
-// the tab (requestAnimationFrame), and nothing renders for visitors who ask for reduced motion.
+// the tab, and nothing renders for visitors who ask for reduced motion.
 import { useEffect, useRef } from "react";
 import { CHRISTMAS_ICONS } from "./christmasIcons";
 import type { SnowMessage } from "./snow.worker";
@@ -117,9 +117,17 @@ const ChristmasAtmosphere = () => {
     };
     window.addEventListener("resize", resize);
 
+    // Unlike the page itself, a worker goes on drawing behind another tab, and even after the visitor has left,
+    // for as long as the browser keeps the page for its back button. So it rests until the page is seen again.
+    const restWhileHidden = () =>
+      worker?.postMessage({ type: "rest", rest: document.hidden } satisfies SnowMessage);
+    restWhileHidden(); // the page may have been opened in a background tab
+    document.addEventListener("visibilitychange", restWhileHidden);
+
     return () => {
       disposed = true;
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", restWhileHidden);
       worker?.terminate();
       scene?.dispose();
       host.replaceChildren();
