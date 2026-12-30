@@ -45,8 +45,10 @@ const Sidebar = ({ course }: SidebarProps) => {
     courseData?.formUrl ||
     (isSentioCourse ? "https://form.platoforms.com/fr0sh2hkqnr" : "");
   const enrollLabel = courseData?.enrollLabel || "Enquiry Here";
+  // values right-aligned in "Course includes" (short courses whose values don't fit the old spacing)
   const alignIncludes =
-    courseData?.courseId === "masterclass-mental-health-sentio-framework-45-mins";
+    courseData?.courseId === "masterclass-mental-health-sentio-framework-45-mins" ||
+    courseData?.certification === "Non Accredited Training";
   const showBookingForm = Boolean(formUrl);
   // Debug: log the description to see what we're working with
   useEffect(() => {
@@ -264,14 +266,21 @@ const Sidebar = ({ course }: SidebarProps) => {
           </div>
           <div className="courses__cost-wrap">
             <span>This Course Fee:</span>
-            <h2 className="title">
-              ${courseData?.price}
-              {courseData?.removeprice && (
-                <del style={{ marginLeft: "8px" }}>
-                  ${courseData.removeprice}
-                </del>
-              )}
-            </h2>
+            {courseData?.price ? (
+              <h2 className="title">
+                ${courseData.price}
+                {courseData?.removeprice && (
+                  <del style={{ marginLeft: "8px" }}>
+                    ${courseData.removeprice}
+                  </del>
+                )}
+              </h2>
+            ) : (
+              // no price set yet (e.g. awaiting confirmation): never show a bare "$"
+              <h2 className="title" style={{ fontSize: "24px" }}>
+                Contact us for pricing
+              </h2>
+            )}
             {courseData?.certification === "Nationally Recognised Training" && (
               <p
                 style={{
@@ -300,8 +309,9 @@ const Sidebar = ({ course }: SidebarProps) => {
                   Certifications
                   <span
                     style={{
-                      marginLeft:
-                        courseData?.certification ===
+                      marginLeft: alignIncludes
+                        ? "auto"
+                        : courseData?.certification ===
                           "Nationally Recognised Training" ||
                         courseData?.certification ===
                           "Digital Certificate and Badge"
@@ -365,8 +375,9 @@ const Sidebar = ({ course }: SidebarProps) => {
                   Topics
                   <span
                     style={{
-                      marginLeft:
-                        courseData?.Topics === "6 Topics"
+                      marginLeft: alignIncludes
+                        ? "auto"
+                        : courseData?.Topics === "6 Topics"
                           ? "20%"
                           : courseData?.Topics === "5 Topics"
                             ? "20%"
