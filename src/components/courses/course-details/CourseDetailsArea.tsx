@@ -11,6 +11,7 @@ import Curriculum from "./Curriculum";
 import Instructors from "./Instructors";
 import ApplicationProcess from "./ApplicationProcess";
 import { CourseCrumbs, CourseHead } from "./CourseHead";
+import { isNationallyRecognisedCategory } from "@/lib/courseFormat";
 import { getOpeningCourse } from "@/lib/openingCourse";
 
 import course_details_img1 from "@/assets/img/courses/courses_details.jpg";
@@ -18,13 +19,6 @@ import HeaderOne from "@/layouts/headers/HeaderOne";
 import FooterOne from "./../../../layouts/footers/FooterOne";
 
 const defaultTabTitle: string[] = ["Overview", "Units", "Entry Requirement"];
-const topicCategories = new Set([
-  "Technology and AI",
-  "Professional Development",
-  "Business",
-  "Mental Health",
-  "Cyber and AI Safety",
-]);
 
 const CourseDetailsArea = ({ single_course }: any) => {
   const [activeTab, setActiveTab] = useState(0);
@@ -89,7 +83,7 @@ const CourseDetailsArea = ({ single_course }: any) => {
     courseId === "masterclass-mental-health-sentio-framework-45-mins";
   const tabTitle = isContentOnlyCourse
     ? ["Overview"]
-    : topicCategories.has(single_course?.category)
+    : !isNationallyRecognisedCategory(single_course?.category) // units belong to nationally recognised courses
       ? ["Overview", "Topics", "Entry Requirement"]
       : defaultTabTitle;
 

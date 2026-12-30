@@ -130,7 +130,7 @@ const CourseCard = ({ item, list, calm }: Props) => {
                 {item.duration}
               </span>
             )}
-            {price && <span className="cc-card__price">{price}</span>}
+            {price && <span className={`cc-card__price${price.length > 22 ? " is-long" : ""}`}>{price}</span>}
           </div>
         </div>
       </motion.article>

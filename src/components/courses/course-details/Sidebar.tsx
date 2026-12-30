@@ -263,7 +263,7 @@ const Sidebar = ({ course }: SidebarProps) => {
             <div className="cd-fee">
               <p className="cd-fee__label">Course fee</p>
               {price ? (
-                <p className="cd-fee__price">
+                <p className={`cd-fee__price${price.length > 22 ? " is-long" : ""}`}>
                   {price}
                   {oldPrice && <del>{oldPrice}</del>}
                 </p>

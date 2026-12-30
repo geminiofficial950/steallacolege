@@ -851,8 +851,14 @@
   font-weight: 600;
   color: var(--cc-ink);
   text-align: right;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+// a long price ("$495 per person or $2,500 per board session") takes its own line under the duration
+.cc-card__price.is-long {
+  flex-basis: 100%;
+  line-height: 1.35;
+  text-align: left;
 }
 
 // three columns in ~720px (Duo inner screen sideways, tablets): slightly smaller type
