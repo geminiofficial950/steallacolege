@@ -19,6 +19,7 @@ const topicCategories = new Set([
   "Professional Development",
   "Business",
   "Mental Health",
+  "Cyber and AI Safety",
 ]);
 
 const CourseDetailsArea = ({ single_course }: any) => {
