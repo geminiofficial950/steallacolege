@@ -56,6 +56,7 @@ export interface CourseReview {
 
 export interface Course {
   courseId: string;
+  addedOn?: string; // day the course was added, "2026-12-30"
   title: string;
   image: ContentImage;
   courseimage?: ContentImage;
@@ -87,6 +88,7 @@ export interface Course {
 export interface CourseCard {
   id: string;
   courseId: string;
+  addedOn?: string; // day the course was added, "2026-12-30"
   title: string;
   category: string;
   categoryId: string;

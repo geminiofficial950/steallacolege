@@ -37,7 +37,12 @@ const isNrt = isNationallyRecognisedCategory;
 let dealt = false;
 
 const CourseArea = () => {
-  const allCourses = useCourseCards();
+  const cards = useCourseCards();
+  // latest courses first; courses added on the same day keep their usual order
+  const allCourses = useMemo(
+    () => [...cards].sort((a, b) => (b.addedOn ?? "").localeCompare(a.addedOn ?? "")),
+    [cards],
+  );
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [maxPrice, setMaxPrice] = useState(MAX_PRICE);
