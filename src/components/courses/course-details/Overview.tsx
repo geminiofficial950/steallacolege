@@ -99,7 +99,7 @@ const notes = getNotesData();
           </div>
         </div>
         {LearningOutcomes && LearningOutcomes.length > 0 && (
-          <div className="course-syllabus mb-4">
+          <div className="course-syllabus course-syllabus--outcomes mb-4">
             <h4 className="title" >Core Learning Outcomes:</h4>
             <ul className="about__info-list list-wrap">
               {LearningOutcomes.map((item: any, index: number) => (
@@ -113,7 +113,7 @@ const notes = getNotesData();
         )}
 
         {jobs && jobs.length > 0 && (
-          <div className="course-syllabus mb-4">
+          <div className="course-syllabus course-syllabus--jobs mb-4">
             <h4 className="title" >Potential future job roles</h4>
             <ul className="about__info-list list-wrap">
               {jobs.map((item: any, index: number) => (

@@ -135,45 +135,6 @@ export const BlogDetailsSkeleton = () => (
   </Shell>
 );
 
-/** /course-details/[id] — course image, tabs, overview + fee sidebar */
-export const CourseDetailsSkeleton = () => (
-  <Shell breadcrumb={false}>
-    <div className="container sk-section" style={{ maxWidth: 1400 }}>
-      <div className="row">
-        <div className="col-lg-8">
-          <span className="sk sk-hero sk-hero--course mb-4" />
-          <Bar w={130} h={24} className="mb-3" />
-          <Bar w="70%" h={30} className="mb-4" />
-          <div className="d-flex gap-2 mb-4">
-            {[110, 80, 160].map((w, i) => (
-              <span key={i} className="sk" style={{ width: w, height: 42, borderRadius: 50 }} />
-            ))}
-          </div>
-          <div className="sk-panel">
-            <Bar w="35%" h={20} className="mb-3" />
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Bar key={i} w={i % 3 === 2 ? "70%" : "100%"} h={13} className="mb-2" />
-            ))}
-          </div>
-        </div>
-        <div className="col-lg-4 d-none d-lg-block">
-          <div className="sk-panel">
-            <span className="sk mb-3" style={{ display: "block", height: 210, borderRadius: 10 }} />
-            <span className="sk mb-4" style={{ display: "block", height: 110, borderRadius: 10 }} />
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="d-flex justify-content-between mb-3">
-                <Bar w="35%" h={13} />
-                <Bar w="40%" h={13} />
-              </div>
-            ))}
-            <span className="sk mt-3" style={{ display: "block", height: 50, width: 190, borderRadius: 50, margin: "0 auto" }} />
-          </div>
-        </div>
-      </div>
-    </div>
-  </Shell>
-);
-
 /** Every other route — generic content skeleton */
 export const PageSkeleton = () => (
   <Shell>

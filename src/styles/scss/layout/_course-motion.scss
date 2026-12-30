@@ -1,0 +1,279 @@
+// Motion for the /courses list (CourseArea.tsx, CourseCard.tsx). Every moment has its own movement:
+//   first load      the cards are dealt from one deck into the grid (CSS below, once per visit)
+//   search, filter  cards glide to their new places on springs      (framer-motion, CourseGrid)
+//   page change     cards travel the way you are paging              (framer-motion, CourseGrid)
+//   grid / list     each card and photo morphs into its new shape    (view transition below)
+//   hover (mouse)   the card leans, the photo floats above it        (framer-motion, CourseCard)
+//   opening         the photo flies into the details page            (view transition below)
+// Only transform and opacity move, so it all runs on the GPU.
+
+$cc-glide: cubic-bezier(0.32, 0.72, 0, 1);
+
+.cc-grid {
+  position: relative; // leaving cards are lifted out of the flow and placed against the grid
+}
+
+.cc-cell {
+  height: 100%;
+}
+
+.cc-stage {
+  height: 100%;
+  perspective: 900px;
+}
+
+.cc-stage > .cc-card {
+  height: 100%;
+}
+
+.cc-card__photo {
+  width: 100%;
+  height: 100%;
+}
+
+// ---------- first load: dealt from a deck ----------
+// Where a card sits in the grid is known from its number and the column count, so the way back to
+// the deck (top middle of the grid) is plain CSS: no measuring, and it runs before React is ready.
+@mixin cc-deal($cols, $gap) {
+  @for $i from 1 through 12 {
+    $col: ($i - 1) % $cols;
+    $row: calc(($i - 1 - $col) / $cols);
+
+    .cc-deal > :nth-child(#{$i}) .cc-card {
+      --deal-x: calc(#{($cols - 1) * 0.5 - $col} * (100% + #{$gap}));
+      --deal-y: calc(#{-$row} * (100% + #{$gap}));
+    }
+  }
+}
+
+@include cc-deal(4, 20px);
+
+@media (max-width: 1199.98px) {
+  @include cc-deal(3, 16px);
+}
+
+@media (max-width: 767.98px) {
+  @include cc-deal(2, 12px);
+}
+
+$cc-lean: -2deg, 3deg, -5deg, 6deg, -3deg, 4deg, -7deg, 2deg, 5deg, -4deg, 7deg, -6deg;
+
+@for $i from 1 through 12 {
+  .cc-deal > :nth-child(#{$i}) {
+    z-index: #{13 - $i}; // first course on top of the deck
+  }
+
+  .cc-deal > :nth-child(#{$i}) .cc-card {
+    --deal-r: #{nth($cc-lean, $i)};
+    animation-delay: 0ms, #{240 + ($i - 1) * 42}ms;
+  }
+}
+
+.cc-deal .cc-card {
+  animation-name: cc-deck-in, cc-deal;
+  animation-duration: 0.3s, 0.85s;
+  animation-timing-function: ease-out, $cc-glide;
+  animation-fill-mode: backwards;
+}
+
+@keyframes cc-deck-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cc-deal {
+  from {
+    transform: translate3d(var(--deal-x), calc(var(--deal-y) + 28px), 0) rotate(var(--deal-r)) scale(0.92);
+  }
+}
+
+// the site's own "Stop animations" setting keeps delays, which would leave the deck showing
+html.a11y-no-motion .cc-deal .cc-card {
+  animation: none !important;
+}
+
+// ---------- grid / list ----------
+// the white pill in the switch slides to the chosen layout
+.cc-view {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 36px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--cc-card);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    transition: transform 0.36s $cc-glide;
+  }
+
+  &.is-list::before {
+    transform: translateX(100%);
+  }
+
+  button {
+    position: relative;
+
+    &.is-on {
+      background: transparent;
+      box-shadow: none;
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    &::before {
+      width: 34px;
+    }
+  }
+}
+
+@keyframes cc-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes cc-vt-in {
+  from {
+    opacity: 0;
+  }
+}
+
+// things that stay put keep their own layer, above the moving cards
+html.vt-view,
+html.vt-course {
+  header.header-one {
+    view-transition-name: site-header;
+  }
+
+  .floating-call {
+    view-transition-name: site-call;
+  }
+
+  &::view-transition-group(site-header),
+  &::view-transition-group(site-call) {
+    z-index: 30;
+  }
+}
+
+html.vt-view {
+  .cc-bar {
+    view-transition-name: cc-bar;
+  }
+
+  &::view-transition-group(cc-bar) {
+    z-index: 20;
+  }
+
+  // show the live bar straight away, so the pill can be seen sliding
+  &::view-transition-old(cc-bar) {
+    display: none;
+  }
+
+  &::view-transition-new(cc-bar) {
+    animation: none;
+  }
+
+  @for $i from 1 through 12 {
+    $delay: ($i - 1) * 16ms;
+
+    &::view-transition-group(cc-card-#{$i}) {
+      overflow: hidden;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      animation-duration: 0.56s;
+      animation-delay: $delay;
+      animation-timing-function: $cc-glide;
+    }
+
+    &::view-transition-group(cc-photo-#{$i}) {
+      animation-duration: 0.56s;
+      animation-delay: $delay;
+      animation-timing-function: $cc-glide;
+    }
+
+    // text keeps its real size while its card changes shape: out quickly, in once there is room
+    &::view-transition-old(cc-card-#{$i}),
+    &::view-transition-new(cc-card-#{$i}) {
+      width: 100%;
+      height: 100%;
+      object-fit: none;
+      object-position: 0 0;
+      mix-blend-mode: normal;
+    }
+
+    &::view-transition-old(cc-card-#{$i}) {
+      animation: cc-vt-out 0.14s ease-out $delay both;
+    }
+
+    &::view-transition-new(cc-card-#{$i}) {
+      animation: cc-vt-in 0.28s ease-out ($delay + 170ms) both;
+    }
+
+    // the photo is one picture throughout, only its crop changes
+    &::view-transition-old(cc-photo-#{$i}),
+    &::view-transition-new(cc-photo-#{$i}) {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      mix-blend-mode: normal;
+    }
+
+    &::view-transition-old(cc-photo-#{$i}) {
+      animation: none;
+    }
+
+    &::view-transition-new(cc-photo-#{$i}) {
+      animation: cc-vt-in 0.3s ease-out ($delay + 160ms) both;
+    }
+  }
+}
+
+// ---------- opening a course ----------
+html.vt-course {
+  .cd-media {
+    view-transition-name: course-photo;
+  }
+
+  // a true dissolve: the list stays solid underneath, so the page background never flashes through
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+
+  &::view-transition-old(root) {
+    animation: none;
+  }
+
+  &::view-transition-new(root) {
+    animation: cc-vt-in 0.3s ease-out both;
+  }
+
+  &::view-transition-group(course-photo) {
+    z-index: 10;
+    animation-duration: 0.62s;
+    animation-timing-function: $cc-glide;
+  }
+
+  &::view-transition-old(course-photo),
+  &::view-transition-new(course-photo) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    mix-blend-mode: normal;
+  }
+
+  // the card's photo stays solid underneath until the large one has faded in over it
+  &::view-transition-old(course-photo) {
+    animation: none;
+  }
+
+  &::view-transition-new(course-photo) {
+    animation: cc-vt-in 0.3s ease-out 0.28s both;
+  }
+}

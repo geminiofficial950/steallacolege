@@ -1,0 +1,963 @@
+// Course details page (components/courses/course-details/CourseDetailsArea.tsx + Sidebar.tsx).
+// Same system as the /courses catalogue (_course-catalog.scss): parchment page, white cards with
+// hairlines, pill controls, one accent. Layout: title + image + tabs on the left, a sticky fee card
+// on the right; below 992px (phones, iPhone Duo outer and inner screens) one column: course
+// information first, then the fee card.
+
+.cd-page {
+  --cd-ink: #1d1d1f;
+  --cd-ink-2: #424245;
+  --cd-muted: #6e6e73;
+  --cd-canvas: #f5f5f7;
+  --cd-card: #ffffff;
+  --cd-hairline: rgba(0, 0, 0, 0.08);
+  --cd-accent: var(--tg-theme-primary, #5751e1);
+  --cd-accent-soft: rgba(87, 81, 225, 0.1);
+  --cd-nrt: #1f8a5b;
+  --cd-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  // the navbar's own spacer (.header-one-spacer) already clears the fixed bar
+  padding: 16px 0 56px;
+  background: var(--cd-canvas);
+  color: var(--cd-ink);
+
+  @media (max-width: 767.98px) {
+    padding: 8px 0 40px;
+  }
+}
+
+// Bootstrap caps .container at 720 / 540px below desktop, which leaves wide empty sides on the
+// iPhone Duo inner screen; use the full width there
+@media (max-width: 991.98px) {
+  .cd-page .container {
+    max-width: none;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .cd-page .container {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+// ---------- breadcrumb ----------
+.cd-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: 14px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--cd-muted);
+  white-space: nowrap;
+
+  a {
+    color: var(--cd-muted);
+    transition: color 0.2s var(--cd-ease);
+
+    &:hover {
+      color: var(--cd-accent);
+    }
+  }
+
+  svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  [aria-current] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--cd-ink);
+  }
+
+  // phones / iPhone Duo outer screen: the course name is the big title right below, so the trail
+  // stops at "Home › Courses" instead of showing a cut-off copy of it
+  @media (max-width: 767.98px) {
+    margin-bottom: 10px;
+
+    svg:nth-last-of-type(1),
+    [aria-current] {
+      display: none;
+    }
+  }
+}
+
+// ---------- layout ----------
+.cd-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-areas:
+    "head aside"
+    "media aside"
+    "main aside";
+  column-gap: 32px;
+  row-gap: 20px;
+  align-items: start;
+
+  @media (max-width: 1199.98px) {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: 24px;
+  }
+
+  // phones + iPhone Duo (all three screens): one column, course information first, fee card after it
+  @media (max-width: 991.98px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "media"
+      "main"
+      "aside";
+    row-gap: 16px;
+  }
+
+  @media (max-width: 575.98px) {
+    row-gap: 12px;
+  }
+}
+
+.cd-head {
+  grid-area: head;
+  min-width: 0;
+}
+
+.cd-media {
+  grid-area: media;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #e8e8ed;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  // the photo clicked in the course list, already loaded: shows until the large one is ready
+  img.cd-media__quick {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  img:not(.cd-media__quick) {
+    position: relative;
+  }
+
+  @media (max-width: 575.98px) {
+    border-radius: 14px;
+  }
+}
+
+.cd-aside {
+  grid-area: aside;
+  position: sticky;
+  top: 140px;
+  min-width: 0;
+
+  @media (max-width: 991.98px) {
+    position: static;
+  }
+}
+
+.cd-main {
+  grid-area: main;
+  min-width: 0;
+}
+
+// ---------- title block ----------
+// code · training-type tag · category. No separator dots: they were left dangling at the start of
+// the second line when the row wrapped on phones; the tag separates the parts instead.
+.cd-eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cd-eyebrow__code {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--cd-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-eyebrow__type {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.is-nrt {
+    background: rgba(31, 138, 91, 0.1);
+    color: var(--cd-nrt);
+  }
+
+  &.is-na {
+    background: var(--cd-accent-soft);
+    color: var(--cd-accent);
+  }
+}
+
+.cd-eyebrow__cat {
+  color: var(--cd-muted);
+  transition: color 0.2s var(--cd-ease);
+
+  &:hover {
+    color: var(--cd-accent);
+  }
+}
+
+.cd-title {
+  margin: 0;
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--cd-ink);
+  overflow-wrap: anywhere;
+
+  @media (max-width: 1199.98px) {
+    font-size: 34px;
+  }
+
+  @media (max-width: 767.98px) {
+    font-size: 28px;
+  }
+
+  @media (max-width: 575.98px) {
+    font-size: 24px;
+    line-height: 1.2;
+  }
+}
+
+// ---------- fee card ----------
+.cd-card {
+  padding: 20px;
+  background: var(--cd-card);
+  border: 1px solid var(--cd-hairline);
+  border-radius: 18px;
+
+  // iPhone Duo inner screen sideways / tablets: fee + Enquiry beside the course facts
+  @media (min-width: 768px) and (max-width: 991.98px) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "buy facts"
+      "extras facts";
+    column-gap: 28px;
+    align-items: start;
+    padding: 22px;
+
+    .cd-card__buy {
+      grid-area: buy;
+    }
+
+    .cd-facts {
+      grid-area: facts;
+      margin-top: 0;
+    }
+
+    .cd-card__extras {
+      grid-area: extras;
+    }
+  }
+
+  @media (max-width: 575.98px) {
+    padding: 16px;
+    border-radius: 14px;
+  }
+}
+
+.cd-card__label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--cd-ink-2);
+}
+
+.cd-fee__label {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--cd-muted);
+}
+
+.cd-fee__price {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--cd-ink);
+  font-variant-numeric: tabular-nums;
+
+  del {
+    margin-left: 10px;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--cd-muted);
+  }
+
+  &.is-text {
+    font-size: 22px;
+  }
+
+  @media (max-width: 575.98px) {
+    font-size: 30px;
+  }
+}
+
+.cd-fee__note {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--cd-muted);
+}
+
+.cd-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 50px;
+  margin-top: 16px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cd-accent);
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  transition: background-color 0.2s var(--cd-ease), transform 0.1s var(--cd-ease);
+
+  svg {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.2s var(--cd-ease);
+  }
+
+  &:hover {
+    background: #4a44d0;
+
+    svg {
+      transform: translateX(2px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cd-accent);
+    outline-offset: 3px;
+  }
+}
+
+.cd-facts {
+  margin-top: 20px;
+
+  dl {
+    margin: 0;
+  }
+}
+
+.cd-fact {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--cd-hairline);
+  font-size: 14px;
+  line-height: 1.4;
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    font-weight: 400;
+    color: var(--cd-muted);
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    font-weight: 500;
+    color: var(--cd-ink);
+    text-align: right;
+    overflow-wrap: break-word;
+  }
+}
+
+.cd-card__extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cd-hairline);
+}
+
+.cd-pay img {
+  display: block;
+  width: auto;
+  height: 24px;
+}
+
+.cd-share ul {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--cd-canvas);
+    font-size: 14px;
+    color: var(--cd-ink-2);
+    transition: background-color 0.2s var(--cd-ease), color 0.2s var(--cd-ease);
+
+    &:hover {
+      background: var(--cd-accent);
+      color: #fff;
+    }
+  }
+}
+
+// the same "Start your journey" banner on every course: desktop only, under the fee card. On
+// phones and the iPhone Duo it would push the course content a full screen further down.
+.cd-card__promo {
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 12px;
+
+  @media (max-width: 991.98px) {
+    display: none;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+// ---------- tabs ----------
+.cd-tabs {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  margin-bottom: 14px;
+  padding: 4px;
+  overflow-x: auto;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 999px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (max-width: 575.98px) {
+    display: flex;
+    width: 100%;
+  }
+}
+
+// the white pill that slides to the active tab (its size and position come from CourseDetailsArea)
+.cd-tabs__pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--cd-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  transition:
+    transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    width 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  pointer-events: none;
+}
+
+.cd-tab {
+  position: relative; // above the pill
+  z-index: 1;
+  flex: none;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cd-muted);
+  white-space: nowrap;
+  transition: background-color 0.2s var(--cd-ease), color 0.2s var(--cd-ease);
+
+  &:hover {
+    color: var(--cd-ink);
+  }
+
+  &.is-active {
+    background: var(--cd-card);
+    color: var(--cd-ink);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+
+  // once the sliding pill is measured, it draws the white background instead
+  .has-pill > &.is-active {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cd-accent);
+    outline-offset: 2px;
+  }
+
+  // phones: the three tabs share the row so they always sit on one line (no wrapping, no
+  // sideways scrolling), down to 320px-wide screens
+  @media (max-width: 575.98px) {
+    flex: 1 1 auto;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  @media (max-width: 374.98px) {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}
+
+// ---------- tab content ----------
+.cd-panel {
+  padding: 32px;
+  background: var(--cd-card);
+  border: 1px solid var(--cd-hairline);
+  border-radius: 18px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--cd-ink-2);
+
+  &[hidden] {
+    display: none;
+  }
+
+  // the new tab's content fades in and rises a little (runs each time a panel is shown)
+  &:not([hidden]) {
+    animation: cd-panel-in 0.28s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+  }
+
+  @media (max-width: 767.98px) {
+    padding: 24px 22px;
+  }
+
+  @media (max-width: 575.98px) {
+    padding: 18px 16px;
+    border-radius: 14px;
+    font-size: 15px;
+  }
+
+  // the old theme draws its own box round each tab's content; the panel is the box now
+  .courses__overview-wrap,
+  .courses__curriculum-wrap,
+  .courses__instructors-wrap {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  // text from the course database (Overview / Units / Entry Requirement HTML)
+  h2,
+  h3,
+  h4,
+  h5 {
+    margin: 28px 0 10px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--cd-ink);
+  }
+
+  h2,
+  h3 {
+    font-size: 22px;
+  }
+
+  h4 {
+    font-size: 19px;
+  }
+
+  h5 {
+    font-size: 17px;
+  }
+
+  @media (max-width: 575.98px) {
+    h2,
+    h3 {
+      font-size: 19px;
+    }
+
+    h4 {
+      font-size: 17px;
+    }
+
+    h5 {
+      font-size: 16px;
+    }
+  }
+
+  // empty paragraphs from the database editor only add stray gaps
+  p:empty {
+    display: none;
+  }
+
+  // first heading of each panel sits at the top of the card (also when an empty <p> comes first)
+  .course-description-content > :first-child,
+  .course-description-content > p:empty:first-child + *,
+  .curriculum-description-content > :first-child,
+  .curriculum-description-content > p:empty:first-child + *,
+  .courses__instructors-content > :first-child,
+  .entry-requirements-content > :first-child {
+    margin-top: 0;
+  }
+
+  p {
+    margin: 0 0 14px;
+    font-size: inherit;
+    line-height: inherit;
+    color: inherit;
+    text-align: left !important; // some database paragraphs are justified
+  }
+
+  // bold keeps its paragraph's colour (e.g. the purple tagline set in the course text)
+  strong {
+    font-weight: 600;
+    color: inherit;
+  }
+
+  a {
+    color: var(--cd-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  // plain lists from the database
+  ul:not(.about__info-list):not(.list-wrap) {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+
+    li {
+      position: relative;
+      margin-bottom: 8px;
+      padding-left: 20px;
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: 0.7em;
+        left: 4px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--cd-accent);
+      }
+    }
+  }
+
+  // "check" lists (database and Overview outcomes): tick in a soft circle instead of the yellow arrow
+  .about__info-list {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .about__info-list-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+
+    > i {
+      display: none;
+    }
+
+    &::before {
+      content: "";
+      flex: none;
+      width: 20px;
+      height: 20px;
+      margin-top: 0.2em;
+      border-radius: 50%;
+      background: var(--cd-accent-soft)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235751e1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+        center / 12px no-repeat;
+    }
+
+    .content {
+      margin: 0;
+      font-size: inherit;
+      font-weight: 400 !important;
+      line-height: 1.55;
+      color: var(--cd-ink-2);
+    }
+  }
+
+  // Overview: outcomes + job roles
+  .course-syllabus {
+    margin-top: 28px;
+
+    > .title {
+      margin: 0 0 12px;
+      font-size: 19px;
+    }
+  }
+
+  .course-syllabus--outcomes .about__info-list {
+    @media (min-width: 768px) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+  }
+
+  // job roles read as tags
+  .course-syllabus--jobs .about__info-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .course-syllabus--jobs .about__info-list-item {
+    margin: 0;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--cd-canvas);
+
+    &::before {
+      display: none;
+    }
+
+    .content {
+      font-size: 14px;
+      font-weight: 500 !important;
+      line-height: 1.3;
+      color: var(--cd-ink);
+    }
+  }
+
+  .course-meta,
+  .course-description {
+    margin: 0;
+  }
+
+  // Units / Topics: the old accordion shows as a numbered list
+  .courses__curriculum-wrap {
+    .curriculum-description {
+      margin-bottom: 8px !important;
+    }
+
+    .accordion,
+    .accordion-item {
+      border: 0;
+      background: none;
+    }
+
+    .accordion-button {
+      padding: 0;
+      margin: 20px 0 8px;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--cd-ink);
+      pointer-events: none;
+
+      &::after {
+        display: none;
+      }
+    }
+
+    .accordion-header {
+      margin: 0;
+    }
+
+    .accordion-collapse {
+      display: block;
+    }
+
+    .accordion-body {
+      padding: 0;
+    }
+
+    .list-wrap {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: cd-unit;
+    }
+
+    .course-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin: 0;
+      padding: 12px 0;
+      border: 0;
+      border-top: 1px solid var(--cd-hairline);
+      border-radius: 0;
+      background: none;
+      counter-increment: cd-unit;
+
+      &::before {
+        content: counter(cd-unit);
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--cd-accent-soft);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--cd-accent);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .course-item-link,
+    .item-name {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--cd-ink);
+      text-decoration: none;
+    }
+  }
+
+  // Entry Requirement
+  .courses__instructors-wrap,
+  .courses__instructors-content {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+
+  .courses__instructors-content > .title {
+    margin: 0 0 12px;
+    font-size: 22px;
+  }
+
+  // student visa note (some Nationally Recognised courses)
+  .courses__student-visa-notice {
+    margin: 20px 0 0;
+    padding: 14px 16px;
+    border: 1px solid #f1d58a;
+    border-radius: 12px;
+    background: #fff8e7;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #5c4500;
+
+    strong {
+      font-weight: 600;
+      color: inherit;
+    }
+  }
+}
+
+// ---------- enquiry modal (rendered in <body>, outside .cd-page) ----------
+.cd-modal-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1d1d1f;
+}
+
+.cd-modal-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f5f5f7;
+  color: #424245;
+  cursor: pointer;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    background: #e8e8ed;
+  }
+}
+
+// ---------- application process section (Nationally Recognised courses) ----------
+section.nrt-application-process {
+  .nrt-application-process__title {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .nrt-application-process__btn {
+    border-radius: 999px;
+  }
+}
+
+@keyframes cd-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-page *,
+  .cd-page *::before,
+  .cd-page *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

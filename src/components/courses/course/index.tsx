@@ -1,14 +1,13 @@
 import FooterOne from "@/layouts/footers/FooterOne"
 import HeaderOne from "@/layouts/headers/HeaderOne"
 import CourseArea from "./CourseArea"
-import BreadcrumbOne from "@/components/common/breadcrumb/BreadcrumbOne"
 
+// the page header (title + breadcrumb) is part of CourseArea, so it can sit tight above the filters
 const Course = () => {
    return (
       <>
          <HeaderOne />
-         <main id="main-content" tabIndex={-1} className="main-area fix">
-            <BreadcrumbOne title="All Courses" sub_title="Courses" />
+         <main id="main-content" tabIndex={-1} className="main-area fix cc-page">
             <CourseArea />
          </main>
          <FooterOne />
