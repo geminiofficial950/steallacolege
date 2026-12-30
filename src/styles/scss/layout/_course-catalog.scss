@@ -1,0 +1,1041 @@
+// /courses catalogue (components/courses/course/CourseArea.tsx). Apple-style system: parchment page,
+// white cards with hairlines, pill controls, one accent (the Stella primary). Tight vertical rhythm so
+// the first row of courses shows on the first screen.
+
+.cc-page {
+  --cc-ink: #1d1d1f;
+  --cc-ink-2: #424245;
+  --cc-muted: #6e6e73;
+  --cc-canvas: #f5f5f7;
+  --cc-card: #ffffff;
+  --cc-hairline: rgba(0, 0, 0, 0.08);
+  --cc-hairline-strong: rgba(0, 0, 0, 0.16);
+  --cc-accent: var(--tg-theme-primary, #5751e1);
+  --cc-accent-soft: rgba(87, 81, 225, 0.1);
+  --cc-nrt: #1f8a5b;
+  --cc-top: 76px; // fixed navbar height
+  --cc-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  background: var(--cc-canvas);
+  color: var(--cc-ink);
+
+  // the theme's .fix is overflow:hidden, which would stop the filter bar from sticking
+  &.fix {
+    overflow: visible;
+    overflow-x: clip;
+  }
+
+  @media (max-width: 1199.98px) {
+    --cc-top: 72px;
+  }
+}
+
+// Below desktop, Bootstrap caps .container at 720px / 540px, which leaves wide empty sides on the
+// iPhone Duo inner screen (~626px upright, ~890px sideways). This page uses the full width there.
+@media (max-width: 991.98px) {
+  .cc-page .container {
+    max-width: none;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .cc-page .container {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+// ---------- page header ----------
+// the navbar's own spacer (.header-one-spacer) already clears the fixed bar
+.cc-hero {
+  padding: 16px 0 12px;
+
+  @media (max-width: 767.98px) {
+    padding: 8px 0 6px;
+  }
+}
+
+.cc-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--cc-muted);
+
+  a {
+    color: var(--cc-muted);
+    transition: color 0.2s var(--cc-ease);
+
+    &:hover {
+      color: var(--cc-accent);
+    }
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  [aria-current] {
+    color: var(--cc-ink);
+  }
+}
+
+.cc-hero__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+}
+
+.cc-hero__title {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--cc-ink);
+
+  @media (max-width: 767.98px) {
+    font-size: 30px;
+  }
+}
+
+.cc-hero__meta {
+  margin: 0;
+  font-size: 15px;
+  color: var(--cc-muted);
+}
+
+// ---------- sticky filter bar ----------
+// sticks just below the navbar's hanging crest; while stuck, a frosted strip fills the space up to
+// the navbar (behind the crest), so nothing scrolls visibly between them
+.cc-bar {
+  position: sticky;
+  top: calc(var(--cc-top) + var(--cc-crest, 0px));
+  z-index: 20;
+  padding: 10px 0;
+  background: rgba(245, 245, 247, 0.92);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s var(--cc-ease);
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: calc(var(--cc-crest, 0px) + 1px);
+    // solid: a backdrop blur inside the bar's own backdrop blur would see nothing
+    background: var(--cc-canvas);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s var(--cc-ease);
+  }
+
+  &.is-stuck {
+    border-bottom-color: var(--cc-hairline);
+
+    &::before {
+      opacity: 1;
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--cc-canvas);
+  }
+}
+
+.cc-bar__inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  @media (max-width: 767.98px) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.cc-search {
+  position: relative;
+  flex: 0 1 320px;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  margin: 0;
+  padding: 0 14px 0 40px;
+  background: var(--cc-card);
+  border: 1px solid var(--cc-hairline);
+  border-radius: 999px;
+  transition: border-color 0.2s var(--cc-ease), box-shadow 0.2s var(--cc-ease);
+  cursor: text;
+
+  > svg {
+    position: absolute;
+    left: 14px;
+    width: 18px;
+    height: 18px;
+    color: var(--cc-muted);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 15px;
+    color: var(--cc-ink);
+    outline: none;
+
+    &::placeholder {
+      color: var(--cc-muted);
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  &:focus-within {
+    border-color: var(--cc-accent);
+    box-shadow: 0 0 0 3px var(--cc-accent-soft);
+  }
+
+  @media (max-width: 767.98px) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+.cc-search__clear {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--cc-ink-2);
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+// dropdown buttons: one row; on phones it scrolls sideways
+.cc-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  @media (max-width: 767.98px) {
+    flex: 1 1 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    // let the row run to the screen edge while scrolling
+    margin-right: -4px;
+    padding-right: 4px;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+.cc-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  max-width: 240px;
+  padding: 0 14px 0 16px;
+  background: var(--cc-card);
+  border: 1px solid var(--cc-hairline);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cc-ink);
+  white-space: nowrap;
+  transition: border-color 0.2s var(--cc-ease), background-color 0.2s var(--cc-ease), color 0.2s var(--cc-ease);
+
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--cc-muted);
+    transition: transform 0.2s var(--cc-ease);
+  }
+
+  &:hover {
+    border-color: var(--cc-hairline-strong);
+  }
+
+  &.is-active {
+    border-color: var(--cc-accent);
+    background: var(--cc-accent-soft);
+    color: var(--cc-accent);
+
+    svg {
+      color: var(--cc-accent);
+    }
+  }
+
+  &.is-open svg {
+    transform: rotate(180deg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cc-accent);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 767.98px) {
+    height: 38px;
+    padding: 0 12px 0 14px;
+  }
+}
+
+.cc-chip__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cc-clear {
+  flex: none;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cc-accent);
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.cc-bar__end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  flex: none;
+}
+
+.cc-count {
+  margin: 0;
+  font-size: 14px;
+  color: var(--cc-muted);
+  white-space: nowrap;
+
+  @media (max-width: 767.98px) {
+    display: none;
+  }
+}
+
+// segmented control
+.cc-view {
+  display: flex;
+  padding: 3px;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 999px;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--cc-muted);
+    transition: background-color 0.2s var(--cc-ease), color 0.2s var(--cc-ease);
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    &.is-on {
+      background: var(--cc-card);
+      color: var(--cc-ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    button {
+      width: 34px;
+      height: 32px;
+    }
+  }
+}
+
+// dropdown panel
+.cc-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: var(--cc-menu-left, 0);
+  z-index: 30;
+  width: 320px;
+  max-height: min(440px, calc(100vh - var(--cc-top) - 140px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--cc-card);
+  border: 1px solid var(--cc-hairline);
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+  animation: cc-menu-in 0.18s var(--cc-ease);
+
+  @media (max-width: 767.98px) {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: min(420px, calc(100vh - var(--cc-top) - 180px));
+  }
+}
+
+@keyframes cc-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cc-menu__body {
+  padding: 8px;
+}
+
+.cc-menu__group + .cc-menu__group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--cc-hairline);
+}
+
+.cc-menu__group-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 10px 6px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-muted);
+  text-align: left;
+}
+
+.cc-menu__group-action {
+  font-weight: 500;
+  color: var(--cc-accent);
+}
+
+.cc-options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--cc-ink);
+  cursor: pointer;
+  transition: background-color 0.15s var(--cc-ease);
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:hover {
+    background: var(--cc-canvas);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--cc-accent);
+    outline-offset: -2px;
+  }
+}
+
+.cc-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--cc-hairline-strong);
+  border-radius: 6px;
+  background: var(--cc-card);
+  transition: background-color 0.15s var(--cc-ease), border-color 0.15s var(--cc-ease);
+
+  svg {
+    width: 14px;
+    height: 14px;
+    color: #fff;
+    opacity: 0;
+  }
+
+  .is-on & {
+    border-color: var(--cc-accent);
+    background: var(--cc-accent);
+
+    svg {
+      opacity: 1;
+    }
+  }
+}
+
+.cc-option__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.cc-option__count {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--cc-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-stars {
+  display: inline-flex;
+  gap: 2px;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    color: #d2d2d7;
+    fill: currentColor;
+
+    &.is-filled {
+      color: #ffb400;
+    }
+  }
+}
+
+.cc-price {
+  padding: 16px 18px 14px;
+}
+
+.cc-price__top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: var(--cc-muted);
+
+  strong {
+    font-weight: 600;
+    color: var(--cc-ink);
+  }
+}
+
+.cc-price input[type="range"] {
+  width: 100%;
+  height: 6px;
+  margin: 0;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--cc-accent) var(--cc-fill, 100%), #e5e5ea var(--cc-fill, 100%));
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 0;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  }
+
+  &::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 0;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cc-accent);
+    outline-offset: 4px;
+  }
+}
+
+.cc-price__ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--cc-muted);
+}
+
+// ---------- results ----------
+.cc-results {
+  padding: 12px 0 56px;
+  scroll-margin-top: calc(var(--cc-top) + 72px);
+
+  @media (max-width: 767.98px) {
+    padding: 8px 0 40px;
+    scroll-margin-top: calc(var(--cc-top) + 116px);
+  }
+}
+
+.cc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // iPhone Duo inner screen sideways (~890px) and tablets: three columns
+  @media (max-width: 1199.98px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  // inner screen upright (~626px) and phones / Duo outer screen: two columns
+  @media (max-width: 767.98px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  @media (max-width: 575.98px) {
+    gap: 10px;
+  }
+
+  &.is-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+
+    @media (max-width: 575.98px) {
+      gap: 8px;
+    }
+  }
+}
+
+// Card: the photo sits inset in a white frame (like a printed course card), the real course code
+// leads, and duration / price share a ruled footer. The whole card is the link.
+.cc-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px;
+  background: var(--cc-card);
+  border: 1px solid var(--cc-hairline);
+  border-radius: 16px;
+  transition: border-color 0.2s var(--cc-ease);
+
+  &:hover {
+    border-color: rgba(0, 0, 0, 0.22);
+
+    .cc-card__title a {
+      color: var(--cc-accent);
+    }
+  }
+
+  &:has(a:focus-visible) {
+    outline: 2px solid var(--cc-accent);
+    outline-offset: 2px;
+  }
+
+  .is-list & {
+    flex-direction: row;
+  }
+
+  @media (max-width: 575.98px) {
+    padding: 6px;
+    border-radius: 14px;
+  }
+}
+
+.cc-card__media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e8e8ed;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .is-list & {
+    flex: 0 0 280px;
+    aspect-ratio: auto;
+    min-height: 158px;
+
+    @media (max-width: 767.98px) {
+      flex-basis: 200px;
+      min-height: 120px;
+    }
+
+    @media (max-width: 575.98px) {
+      flex-basis: 120px;
+      min-height: 90px;
+    }
+  }
+
+  @media (max-width: 575.98px) {
+    border-radius: 9px;
+  }
+}
+
+.cc-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 8px 4px;
+
+  .is-list & {
+    padding: 8px 12px 6px 20px;
+    justify-content: center;
+  }
+}
+
+.cc-card__eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.cc-card__code {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--cc-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-card__type {
+  font-weight: 500;
+
+  &.is-nrt {
+    color: var(--cc-nrt);
+  }
+
+  &.is-na {
+    color: var(--cc-accent);
+  }
+}
+
+.cc-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--cc-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+
+  a {
+    color: inherit;
+    transition: color 0.2s var(--cc-ease);
+
+    // the whole card is the link
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  .is-list & {
+    font-size: 19px;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.cc-card__category {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--cc-muted);
+}
+
+.cc-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--cc-hairline);
+  font-size: 13px;
+  color: var(--cc-ink-2);
+
+  .is-list & {
+    margin-top: 14px;
+    justify-content: flex-start;
+    gap: 20px;
+  }
+}
+
+.cc-card__body > .cc-card__category {
+  margin-bottom: 12px;
+}
+
+.cc-card__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+
+  svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    color: var(--cc-muted);
+  }
+}
+
+.cc-card__price {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cc-ink);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+// three columns in ~720px (Duo inner screen sideways, tablets): slightly smaller type
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .cc-card__title {
+    font-size: 15px;
+  }
+
+  .cc-card__price {
+    font-size: 14px;
+  }
+}
+
+// ---------- empty + pagination ----------
+.cc-empty {
+  padding: 56px 16px;
+  text-align: center;
+  background: var(--cc-card);
+  border: 1px solid var(--cc-hairline);
+  border-radius: 18px;
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--cc-ink);
+  }
+
+  p {
+    margin: 0 0 18px;
+    color: var(--cc-muted);
+  }
+}
+
+.cc-btn {
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cc-accent);
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  transition: transform 0.1s var(--cc-ease), opacity 0.2s var(--cc-ease);
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.cc-pages {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.cc-pages__list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li a {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--cc-ink);
+    cursor: pointer;
+    transition: background-color 0.2s var(--cc-ease), color 0.2s var(--cc-ease);
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  li.selected a {
+    background: var(--cc-ink);
+    color: #fff;
+  }
+
+  li.disabled a {
+    opacity: 0.3;
+    cursor: default;
+
+    &:hover {
+      background: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-page *,
+  .cc-page *::before,
+  .cc-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+// ---------- phones (incl. iPhone Duo outer screen): compact cards ----------
+@media (max-width: 575.98px) {
+  .cc-card__body {
+    padding: 8px 4px 2px;
+
+    .is-list & {
+      padding: 4px 6px 4px 12px;
+    }
+  }
+
+  .cc-card__eyebrow {
+    gap: 0 6px;
+    margin-bottom: 4px;
+    font-size: 11px;
+  }
+
+  .cc-card__title {
+    font-size: 14px;
+    line-height: 1.3;
+
+    .is-list & {
+      font-size: 14px;
+    }
+  }
+
+  .cc-card__body > .cc-card__category {
+    display: none;
+  }
+
+  .cc-card__title {
+    margin-bottom: 10px;
+  }
+
+  .cc-card__foot {
+    gap: 4px;
+    padding-top: 8px;
+    font-size: 12px;
+
+    .is-list & {
+      margin-top: 6px;
+      gap: 12px;
+    }
+  }
+
+  .cc-card__meta svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .cc-card__price {
+    font-size: 13px;
+  }
+
+  .cc-hero__meta {
+    font-size: 13px;
+  }
+
+  // a soft edge shows the filter row scrolls sideways
+  .cc-chips {
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+}
+
+// filter bar between phone and desktop layouts (Duo inner screen sideways, tablets)
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .cc-search {
+    flex: 1 1 200px;
+    min-width: 160px;
+  }
+
+  .cc-count {
+    display: none;
+  }
+}

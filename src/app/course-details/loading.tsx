@@ -1,5 +1,5 @@
-import { CourseDetailsSkeleton } from "@/components/common/Skeletons";
+import CourseDetailsLoading from "@/components/courses/course-details/CourseDetailsLoading";
 
-const Loading = () => <CourseDetailsSkeleton />;
+const Loading = () => <CourseDetailsLoading />;
 
 export default Loading;

@@ -3,8 +3,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import InjectableSvg from "@/hooks/InjectableSvg";
-import BtnArrow from "@/svg/BtnArrow";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  CalendarClock,
+  Clock,
+  Layers,
+  ListChecks,
+  MonitorSmartphone,
+  X,
+} from "lucide-react";
+import { formatPrice } from "@/lib/courseFormat";
 import intlTelInput from "intl-tel-input";
 import type { Iti } from "intl-tel-input";
 import ReCAPTCHA from "react-google-recaptcha";
@@ -18,7 +28,6 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ course }: SidebarProps) => {
-  const [activeTab, setActiveTab] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formValues, setFormValues] = useState({
@@ -35,35 +44,27 @@ const Sidebar = ({ course }: SidebarProps) => {
 
   const courseData = course;
 
-  // Extract duration and units from the course data
-  const overviewTab = courseData?.detail?.[0]?.tabs?.find(
-    (tab: any) => tab.title === "Overview",
-  );
-  const description = overviewTab?.description || "";
   const isSentioCourse = courseData?.title?.toLowerCase().includes("sentio");
   const formUrl =
     courseData?.formUrl ||
     (isSentioCourse ? "https://form.platoforms.com/fr0sh2hkqnr" : "");
   const enrollLabel = courseData?.enrollLabel || "Enquiry Here";
-  // values right-aligned in "Course includes" (short courses whose values don't fit the old spacing)
-  const alignIncludes =
-    courseData?.courseId === "masterclass-mental-health-sentio-framework-45-mins" ||
-    courseData?.certification === "Non Accredited Training";
   const showBookingForm = Boolean(formUrl);
-  // Debug: log the description to see what we're working with
-  useEffect(() => {
-    if (description) {
-      console.log("Course Description:", description);
-      console.log("Duration extracted:", courseData?.duration);
-      console.log("Units extracted:", courseData?.units);
-    }
-  }, [description]);
+  const price = formatPrice(courseData?.price);
+  const oldPrice = formatPrice(courseData?.removeprice);
+
+  // "Course includes" rows: only the facts this course actually has
+  const facts = [
+    { key: "certification", label: "Certification", value: courseData?.certification, Icon: Award },
+    { key: "duration", label: "Duration", value: courseData?.duration, Icon: Clock },
+    { key: "session", label: "Session", value: courseData?.session, Icon: CalendarClock },
+    { key: "topics", label: "Topics", value: courseData?.Topics, Icon: ListChecks },
+    { key: "modules", label: "Modules", value: courseData?.modules, Icon: Layers },
+    { key: "units", label: "Units", value: courseData?.units, Icon: BookOpen },
+    { key: "mode", label: "Delivery mode", value: courseData?.modeofdelivery, Icon: MonitorSmartphone },
+  ].filter((f) => f.value);
 
   const onlyDigits = (value: string) => value.replace(/\D+/g, "");
-
-  const handleTabClick = (index: number) => {
-    setActiveTab(index);
-  };
 
   const openModalCapture = (e: any) => {
     e.preventDefault();
@@ -256,273 +257,91 @@ const Sidebar = ({ course }: SidebarProps) => {
 
   return (
     <>
-      <div
-        className="col-xl-3 col-lg-3 courses__details-sidebar-col"
-        style={{ minWidth: "470px" }}
-      >
-        <div className="courses__details-sidebar">
-          <div className="courses__details-video">
-            <Image src={img_1} alt="Start your journey with Stella College" />
+      <aside className="cd-aside" aria-label="Course fee and enquiry">
+        <div className="cd-card">
+          <div className="cd-card__buy">
+            <div className="cd-fee">
+              <p className="cd-fee__label">Course fee</p>
+              {price ? (
+                <p className="cd-fee__price">
+                  {price}
+                  {oldPrice && <del>{oldPrice}</del>}
+                </p>
+              ) : (
+                // no price set yet (e.g. awaiting confirmation): never show a bare "$"
+                <p className="cd-fee__price is-text">Contact us for pricing</p>
+              )}
+              {courseData?.certification === "Nationally Recognised Training" && (
+                <p className="cd-fee__note">For detailed information, please refer to Fee Schedule</p>
+              )}
+            </div>
+            <button type="button" className="cd-cta" onClick={openModalCapture}>
+              {enrollLabel}
+              <ArrowRight aria-hidden="true" />
+            </button>
           </div>
-          <div className="courses__cost-wrap">
-            <span>This Course Fee:</span>
-            {courseData?.price ? (
-              <h2 className="title">
-                ${courseData.price}
-                {courseData?.removeprice && (
-                  <del style={{ marginLeft: "8px" }}>
-                    ${courseData.removeprice}
-                  </del>
-                )}
-              </h2>
-            ) : (
-              // no price set yet (e.g. awaiting confirmation): never show a bare "$"
-              <h2 className="title" style={{ fontSize: "24px" }}>
-                Contact us for pricing
-              </h2>
-            )}
-            {courseData?.certification === "Nationally Recognised Training" && (
-              <p
-                style={{
-                  margin: "10px 0 0",
-                  fontSize: "13px",
-                  color: "#fff",
-                  opacity: 0.9,
-                  lineHeight: 1.4,
-                }}
-              >
-                For detailed information, please refer to Fee Schedule
-              </p>
-            )}
-          </div>
-          <div className="courses__information-wrap">
-            <h3 className="title">Course includes:</h3>
-            <ul className="list-wrap">
-              {/* Certifications */}
-              {courseData?.certification && (
-                <li>
-                  <InjectableSvg
-                    src="/assets/img/icons/course_icon01.svg"
-                    alt=""
-                    className="injectable"
-                  />
-                  Certifications
-                  <span
-                    style={{
-                      marginLeft: alignIncludes
-                        ? "auto"
-                        : courseData?.certification ===
-                          "Nationally Recognised Training" ||
-                        courseData?.certification ===
-                          "Digital Certificate and Badge"
-                          ? "4%"
-                          : "5%",
-                    }}
-                  >
-                    {courseData?.certification}
-                  </span>
-                </li>
-              )}
-              {/* Duration */}
-              {courseData?.duration && (
-                <li>
-                  <InjectableSvg
-                    src="/assets/img/icons/course_icon02.svg"
-                    alt=""
-                    className="injectable"
-                  />
-                  Duration
-                  <span
-                    style={{
-                      marginLeft: alignIncludes
-                        ? "auto"
-                        : courseData?.duration === "52 Weeks"
-                          ? "14%"
-                          : [
-                                "34 Weeks",
-                                "1 Day",
-                                "48 Hours",
-                                "2 Weeks",
-                                "30 Hours",
-                                "20 Hours",
-                              ].includes(courseData?.duration)
-                            ? "16%"
-                            : "14%",
-                    }}
-                  >
-                    {courseData.duration}
-                  </span>
-                </li>
-              )}
-              {courseData?.session && (
-                <li>
-                  <InjectableSvg
-                    src="/assets/img/icons/course_icon02.svg"
-                    alt=""
-                    className="injectable"
-                  />
-                  Session
-                  <span style={{ marginLeft: "auto" }}>{courseData.session}</span>
-                </li>
-              )}
-              {courseData?.Topics && (
-                <li>
-                  <InjectableSvg
-                    src="/assets/img/icons/course_icon03.svg"
-                    alt=""
-                    className="injectable"
-                  />
-                  Topics
-                  <span
-                    style={{
-                      marginLeft: alignIncludes
-                        ? "auto"
-                        : courseData?.Topics === "6 Topics"
-                          ? "20%"
-                          : courseData?.Topics === "5 Topics"
-                            ? "20%"
-                            : "12%",
-                    }}
-                  >
-                    {courseData.Topics}
-                  </span>
-                </li>
-              )}
 
-              {courseData?.modules && (
-                <li>
-                  <InjectableSvg
-                    src="/assets/img/icons/course_icon03.svg"
-                    alt=""
-                    className="injectable"
-                  />
-                  Modules
-                  <span
-                    style={{
-                      marginLeft:
-                        courseData?.modules === "5" ||
-                        courseData?.modules === "4"
-                          ? "14%"
-                          : "19%",
-                    }}
-                  >
-                    {courseData.modules}
-                  </span>
-                </li>
-              )}
+          {facts.length > 0 && (
+            <div className="cd-facts">
+              <h2 className="cd-card__label">Course includes</h2>
+              <dl>
+                {facts.map(({ key, label, value, Icon }) => (
+                  <div key={key} className="cd-fact">
+                    <dt>
+                      <Icon aria-hidden="true" />
+                      {label}
+                    </dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
 
-              {/* Units */}
-              {courseData?.units && (
+          <div className="cd-card__extras">
+            <div className="cd-pay">
+              <h2 className="cd-card__label">Secure payment</h2>
+              <Image src={img_2} alt="Accepted payment methods: PayPal, Visa, Mastercard, American Express, Discover" />
+            </div>
+            <div className="cd-share">
+              <h2 className="cd-card__label">Share this course</h2>
+              <ul>
                 <li>
-                  <InjectableSvg
-                    src="/assets/img/icons/course_icon03.svg"
-                    alt=""
-                    className="injectable"
-                  />
-                  Units
-                  <span
-                    style={{
-                      marginLeft:
-                        courseData?.units === "15 Units" ||
-                        courseData?.units === "18 Units" ||
-                        courseData?.units === "17 Units" ||
-                        courseData?.units === "10 Units" ||
-                        courseData?.units === "12 Units"
-                          ? "21%"
-                          : "19%",
-                    }}
+                  <Link
+                    href="https://www.facebook.com/profile.php?id=61583405805847"
+                    target="_blank"
+                    aria-label="Visit our Facebook page"
                   >
-                    {courseData.units}
-                  </span>
+                    <i className="fab fa-facebook-f" aria-hidden="true"></i>
+                  </Link>
                 </li>
-              )}
-              <li style={{ display: "flex", alignItems: "center" }}>
-                <div
-                  style={{
-                    width: "22px",
-                    height: "42px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  <InjectableSvg
-                    src="/assets/img/icons/course_icon05.svg"
-                    alt=""
-                    className="injectable"
-                  />
-                </div>
-                Delivery Mode
-                <span
-                  style={{
-                    marginLeft: alignIncludes
-                      ? "auto"
-                      : courseData?.modeofdelivery === "Face to Face"
-                        ? "2%"
-                        : courseData?.modeofdelivery === "Workshop + Online"
-                          ? "3%"
-                          : courseData?.modeofdelivery === "Online" ||
-                              courseData?.modeofdelivery ===
-                                "Classroom, Virtual Classroom(Online), Workplace"
-                            ? "12%"
-                            : "1%",
-                  }}
-                >
-                  {courseData?.modeofdelivery}
-                </span>
-              </li>
-            </ul>
-          </div>
-          <div className="courses__payment">
-            <h3 className="title">Secure Payment:</h3>
-            <Image src={img_2} alt="Accepted payment methods" />
-          </div>
-          <div className="courses__details-social">
-            <h3 className="title">Share this course:</h3>
-            <ul className="list-wrap">
-              <li>
-                <Link
-                  href="https://www.facebook.com/profile.php?id=61583405805847"
-                  target="_blank"
-                  aria-label="Visit our Facebook page"
-                >
-                  <i className="fab fa-facebook-f"></i>
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="https://www.linkedin.com/company/training-practical-solutions-consultancy/"
-                  target="_blank"
-                  aria-label="Visit our LinkedIn page"
-                >
-                  <i className="fab fa-linkedin-in"></i>
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="https://www.instagram.com/stella.college/?igsh=a2lhbjYyNmk2amlo&utm_source=qr#"
-                  target="_blank"
-                  aria-label="Visit our Instagram page"
-                >
-                  <i className="fab fa-instagram"></i>
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div className="courses__details-enroll">
-            <div className="tg-button-wrap">
-              <p
-                className="btn btn-two arrow-btn"
-                onClickCapture={openModalCapture}
-              >
-                {enrollLabel}
-                <BtnArrow />
-              </p>
+                <li>
+                  <Link
+                    href="https://www.linkedin.com/company/training-practical-solutions-consultancy/"
+                    target="_blank"
+                    aria-label="Visit our LinkedIn page"
+                  >
+                    <i className="fab fa-linkedin-in" aria-hidden="true"></i>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="https://www.instagram.com/stella.college/?igsh=a2lhbjYyNmk2amlo&utm_source=qr#"
+                    target="_blank"
+                    aria-label="Visit our Instagram page"
+                  >
+                    <i className="fab fa-instagram" aria-hidden="true"></i>
+                  </Link>
+                </li>
+              </ul>
             </div>
           </div>
+
+          <div className="cd-card__promo">
+            <Image src={img_1} alt="Start your journey with Stella College" sizes="380px" />
+          </div>
         </div>
-      </div>
+      </aside>
 
       {isModalOpen &&
         createPortal(
@@ -546,7 +365,7 @@ const Sidebar = ({ course }: SidebarProps) => {
             className="tg-modal-content"
             style={{
               background: "#fff",
-              borderRadius: 8,
+              borderRadius: 18,
               maxWidth: showBookingForm ? 640 : 600,
               width: "100%",
               maxHeight: "90vh",
@@ -566,20 +385,17 @@ const Sidebar = ({ course }: SidebarProps) => {
                 alignItems: "center",
               }}
             >
-              <h5 className="mb-0">
+              <h2 className="mb-0 cd-modal-title">
                 {courseData?.enrollLabel || "Request a Callback"}
-              </h5>
+              </h2>
 
               <button
+                type="button"
                 onClick={closeModal}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  fontSize: "22px",
-                  cursor: "pointer",
-                }}
+                aria-label="Close"
+                className="cd-modal-close"
               >
-                ✕
+                <X aria-hidden="true" />
               </button>
             </div>
 
@@ -676,40 +492,7 @@ const Sidebar = ({ course }: SidebarProps) => {
         )}
       <style>
         {`
-      .courses__details-sidebar {
-        position: sticky;
-        top: 120px;
-        z-index: 5;
-      }
-      @media (max-width: 991.98px) {
-        .courses__details-sidebar {
-          position: static;
-          top: auto;
-        }
-      }
       @media (max-width: 767.98px) {
-        .courses__details-sidebar-col {
-          min-width: 0 !important;
-          width: 100% !important;
-          max-width: 100% !important;
-          flex: 0 0 100%;
-        }
-        .courses__details-sidebar {
-          margin-left: 0;
-          margin-right: 0;
-          padding: 20px 16px 28px;
-        }
-        .courses__details-sidebar img {
-          max-width: 100%;
-          height: auto;
-        }
-        .courses__information-wrap .list-wrap li {
-          flex-wrap: wrap;
-          gap: 4px 8px;
-        }
-        .courses__information-wrap .list-wrap li span {
-          margin-left: auto !important;
-        }
         .tg-modal-content {
           max-width: 100% !important;
         }

@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import type { Course } from "@/types/content";
 
 import icon_1 from "@/assets/img/icons/lock.svg"
@@ -118,9 +117,10 @@ const Curriculum = ({ course }: CurriculumProps) => {
                               <ul className="list-wrap">
                                  {item.faq_details.map((list: any, i: number) => (
                                     <li className="course-item" key={i}>
-                                       <Link href="#" className="course-item-link">
+                                       {/* plain text: these used to be links to "#" that went nowhere */}
+                                       <span className="course-item-link">
                                           <span className="item-name">{list.title}</span>
-                                       </Link>
+                                       </span>
                                     </li>
                                  ))}
                               </ul>
