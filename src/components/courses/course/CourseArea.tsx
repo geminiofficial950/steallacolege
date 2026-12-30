@@ -2,10 +2,9 @@
 // /courses catalogue. Compact header, one sticky filter bar (search + dropdowns; on phones the
 // dropdown buttons sit in one row that scrolls sideways) and a dense card grid, so the first
 // courses show without scrolling. Styles: scss/layout/_course-catalog.scss (classes start with cc-).
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
@@ -39,23 +38,8 @@ let dealt = false;
 
 const CourseArea = () => {
   const allCourses = useCourseCards();
-  const searchParams = useSearchParams();
 
-  // ?category_id=A,B preselects those categories (links from the home page and menus)
-  const initialCategories = useMemo(() => {
-    const ids = searchParams
-      .getAll("category_id")
-      .flatMap((id) => id.split(","))
-      .filter(Boolean);
-    if (!ids.length) return [];
-    return Array.from(
-      new Set(allCourses.filter((c) => ids.includes(c.categoryId)).map((c) => c.category)),
-    );
-    // only on first render, like before
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(initialCategories);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [maxPrice, setMaxPrice] = useState(MAX_PRICE);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
@@ -69,6 +53,24 @@ const CourseArea = () => {
   const [dealing, setDealing] = useState(() => !dealt);
   const [move, setMove] = useState<Move>({ kind: "filter", dir: 1, cols: 4 });
   const gridRef = useRef<HTMLUListElement>(null);
+
+  // ?category_id=A,B preselects those categories (links from the home page and menus). Read from the
+  // address after loading instead of with useSearchParams: that hook would leave the title and the
+  // whole list out of the page's HTML, so they would show late and search engines would not see them.
+  useLayoutEffect(() => {
+    const ids = new URLSearchParams(window.location.search)
+      .getAll("category_id")
+      .flatMap((id) => id.split(","))
+      .filter(Boolean);
+    const picked = Array.from(
+      new Set(allCourses.filter((c) => ids.includes(c.categoryId)).map((c) => c.category)),
+    );
+    if (picked.length === 0) return;
+    setDealing(false);
+    setSelectedCategories(picked);
+    // only when the page opens, like before
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     dealt = true;
@@ -96,7 +98,7 @@ const CourseArea = () => {
 
   const filteredCourses = allCourses.filter((course) => {
     if (selectedCategories.length > 0 && !selectedCategories.includes(course.category)) return false;
-    const coursePrice = Number(course.price) || 0;
+    const coursePrice = parseFloat(course.price ?? "") || 0; // "49 per person" counts as 49
     if (coursePrice > maxPrice) return false;
     if (searchQuery && !course.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     if (selectedRating && parseFloat(course.review) < selectedRating) return false;

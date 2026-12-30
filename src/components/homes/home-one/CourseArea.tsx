@@ -38,6 +38,8 @@ const courseFilters = [
       "CHC43015 – Certificate IV in Ageing Support",
     ],
   },
+  // the "Protect Your People" courses, picked by category (see newCategoryIds)
+  { name: "New & Upcoming" },
   {
     name: "Popular Courses",
     courses: [
@@ -86,6 +88,14 @@ const courseFilters = [
     ],
   },
 ];
+// courses added to these categories show in the "New & Upcoming" tab by themselves
+const newCategoryIds = new Set([
+  "CSCYBERAI", // Cyber and AI Safety
+  "CSWORKPLACE", // Workplace Safety and Respect
+  "CSWELLBEING", // Mental Health and Wellbeing
+  "CSCHILDCARE", // Childcare
+  "CSMANAGERS", // Managers and Leaders
+]);
 const upcomingCourseIds = [
   "masterclass-mental-health-sentio-framework-45-mins",
   "chc43415-certificate-iv-in-leisure-and-health-(r4)",
@@ -156,6 +166,10 @@ const CourseArea = ({ style }: StyleType) => {
   const matchesActiveFilter = (courseId: string) => {
     if (activeFilter.name === "All Courses") {
       return true;
+    }
+
+    if (activeFilter.name === "New & Upcoming") {
+      return newCategoryIds.has(courseMetaMap.get(courseId)?.categoryId ?? "");
     }
 
     if (activeFilter.name === "Popular Courses") {
@@ -236,6 +250,11 @@ const CourseArea = ({ style }: StyleType) => {
     }
   }, [activeTab]);
 
+  // each tab starts from its first course, wherever the slider was before
+  useEffect(() => {
+    swiperRef.current?.slideToLoop?.(0, 0);
+  }, [activeTab]);
+
   return (
     <section
       className={`courses-area ${
@@ -289,7 +308,17 @@ const CourseArea = ({ style }: StyleType) => {
                         aria-selected={activeTab === index}
                         aria-controls="course-tabpanel"
                         aria-label={filter.name}
-                        onClick={() => setActiveTab(index)}
+                        onClick={(e) => {
+                          setActiveTab(index);
+                          // phones: bring a half-hidden tab fully into view (moves only the tab row)
+                          const row = e.currentTarget.closest("ul");
+                          const tab = e.currentTarget.parentElement;
+                          if (row && tab && row.scrollWidth > row.clientWidth)
+                            row.scrollTo({
+                              left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2,
+                              behavior: "smooth",
+                            });
+                        }}
                         style={{
                           transition: "all 0.5s ease",
                           // color: activeTab === index ? "#fff" : "inherit",
@@ -528,13 +557,14 @@ const CourseArea = ({ style }: StyleType) => {
             box-shadow: 2px 1.5px 0px 0px #23232b !important;
           }
         }
-        /* Phones: short labels + width-scaled pills so all tabs fit on one line, no scroll */
+        /* Phones: short labels + width-scaled pills on one line; where the five tabs don't fit, the
+           row slides sideways ("safe" keeps the first tab reachable) */
         @media (max-width: 767.98px) {
           .courses__nav ul {
-            justify-content: center !important;
+            justify-content: safe center !important;
             gap: clamp(4px, 1.5vw, 8px) !important;
             padding: 2px 0 6px !important;
-            overflow: visible !important;
+            overflow-x: auto !important;
           }
           .courses__nav .nav-link {
             padding: 6px clamp(6px, 2vw, 14px) !important;

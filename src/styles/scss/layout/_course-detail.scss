@@ -315,6 +315,12 @@
     font-size: 22px;
   }
 
+  // e.g. "$495 per person or $2,500 per board session"
+  &.is-long {
+    font-size: 24px;
+    line-height: 1.25;
+  }
+
   @media (max-width: 575.98px) {
     font-size: 30px;
   }
