@@ -26,9 +26,18 @@ export const getBlogs = unstable_cache(
 export const getCourses = unstable_cache(
   async (): Promise<Course[]> => {
     const db = await getDb();
-    return db.collection<Course>("courses").find({}, { projection: hiddenFields }).sort({ order: 1 }).toArray();
+    const courses = await db
+      .collection<Course>("courses")
+      .find({}, { projection: { updatedAt: 0 } })
+      .sort({ order: 1 })
+      .toArray();
+    // MongoDB ids carry the moment the course was added: kept as a plain day for "latest first" lists
+    return courses.map(({ _id, ...course }) => ({
+      ...course,
+      addedOn: _id.getTimestamp().toISOString().slice(0, 10),
+    }));
   },
-  ["content:courses"],
+  ["content:courses", "added-on"],
   { tags: ["courses"], revalidate: CONTENT_REVALIDATE_SECONDS },
 );
 
@@ -61,6 +70,7 @@ export function toCourseCard(course: Course): CourseCard {
     certification: course.certification,
     units: course.units,
     modeofdelivery: course.modeofdelivery,
+    addedOn: course.addedOn,
   };
 }
 
