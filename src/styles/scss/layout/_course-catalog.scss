@@ -754,14 +754,27 @@
 }
 
 .cc-card__type {
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+
+  svg {
+    width: 12px;
+    height: 12px;
+    flex: none;
+  }
 
   &.is-nrt {
     color: var(--cc-nrt);
+    background: rgba(31, 138, 91, 0.1);
   }
 
   &.is-na {
     color: var(--cc-accent);
+    background: var(--cc-accent-soft);
   }
 }
 
@@ -984,6 +997,18 @@
     gap: 0 6px;
     margin-bottom: 4px;
     font-size: 11px;
+  }
+
+  .cc-card__type {
+    gap: 3px;
+    padding: 1px 6px;
+    font-size: 10px;
+    white-space: nowrap;
+
+    svg {
+      width: 10px;
+      height: 10px;
+    }
   }
 
   .cc-card__title {
