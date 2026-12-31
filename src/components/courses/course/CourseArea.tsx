@@ -38,9 +38,15 @@ let dealt = false;
 
 const CourseArea = () => {
   const cards = useCourseCards();
-  // latest courses first; courses added on the same day keep their usual order
+  // nationally recognised courses first, then non accredited; latest first inside each group, and
+  // courses added on the same day keep their usual order
   const allCourses = useMemo(
-    () => [...cards].sort((a, b) => (b.addedOn ?? "").localeCompare(a.addedOn ?? "")),
+    () =>
+      [...cards].sort(
+        (a, b) =>
+          Number(isNrt(b.category)) - Number(isNrt(a.category)) ||
+          (b.addedOn ?? "").localeCompare(a.addedOn ?? ""),
+      ),
     [cards],
   );
 
