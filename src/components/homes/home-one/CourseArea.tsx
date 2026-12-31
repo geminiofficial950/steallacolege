@@ -7,7 +7,8 @@ import Image from "next/image";
 import ContentImage from "@/components/common/ContentImage";
 import Link from "next/link";
 import { useCourseCards } from "@/context/ContentContext";
-import { FiArrowRight, FiAward, FiClock, FiLayers, FiMonitor } from "react-icons/fi";
+import { isNationallyRecognisedCategory } from "@/lib/courseFormat";
+import { FiArrowRight, FiAward, FiBookOpen, FiClock, FiLayers, FiMonitor } from "react-icons/fi";
 
 // ✅ Define filters
 const courseFilters = [
@@ -422,6 +423,10 @@ const CourseArea = ({ style }: StyleType) => {
                               label: meta.modeofdelivery.split(",")[0].trim(),
                             },
                           ].filter(Boolean) as { icon: ReactNode; label: string }[];
+                          // category is the fallback, so a recognised course with no certification saved is never mislabelled
+                          const nrt =
+                            meta?.certification === "Nationally Recognised Training" ||
+                            isNationallyRecognisedCategory(item.category);
                           return (
                             <>
                               {facts.length > 0 && (
@@ -434,11 +439,10 @@ const CourseArea = ({ style }: StyleType) => {
                                   ))}
                                 </ul>
                               )}
-                              {meta?.certification === "Nationally Recognised Training" && (
-                                <p className="ccard__cert">
-                                  <FiAward /> Nationally Recognised
-                                </p>
-                              )}
+                              <p className={`ccard__cert${nrt ? "" : " ccard__cert--na"}`}>
+                                {nrt ? <FiAward /> : <FiBookOpen />}
+                                {nrt ? "Nationally Recognised" : "Non Accredited"}
+                              </p>
                             </>
                           );
                         })()}
@@ -692,6 +696,9 @@ const CourseArea = ({ style }: StyleType) => {
           font-size: 13px;
           font-weight: 600;
           color: #17773f; /* was #1d8a4e: 4.37:1 on white, below WCAG AA 4.5:1 */
+        }
+        .ccard__cert--na {
+          color: #4f46c8;
         }
         .ccard__footer {
           margin-top: auto;
