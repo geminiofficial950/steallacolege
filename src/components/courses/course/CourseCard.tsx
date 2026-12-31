@@ -6,7 +6,7 @@ import { memo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useMotionValue, useSpring } from "framer-motion";
-import { Clock } from "lucide-react";
+import { Award, BookOpen, Clock } from "lucide-react";
 import ContentImage from "@/components/common/ContentImage";
 import { formatPrice, isNationallyRecognisedCategory, splitCourseTitle } from "@/lib/courseFormat";
 import { setOpeningCourse } from "@/lib/openingCourse";
@@ -58,7 +58,10 @@ const CourseCard = ({ item, list, calm }: Props) => {
   const price = formatPrice(item.price);
   const href = `/course-details/${item.id}`;
   const { code, name } = splitCourseTitle(item.title);
-  const nrt = isNationallyRecognisedCategory(item.category);
+  // category is the fallback, so a recognised course with no certification saved is never mislabelled
+  const nrt =
+    item.certification === "Nationally Recognised Training" ||
+    isNationallyRecognisedCategory(item.category);
 
   // plain click: the photo flies into its place on the details page. New-tab clicks, browsers without
   // view transitions and "less motion" visitors get the normal link.
@@ -113,6 +116,7 @@ const CourseCard = ({ item, list, calm }: Props) => {
           <p className="cc-card__eyebrow">
             {code && <span className="cc-card__code">{code}</span>}
             <span className={`cc-card__type ${nrt ? "is-nrt" : "is-na"}`}>
+              {nrt ? <Award aria-hidden="true" /> : <BookOpen aria-hidden="true" />}
               {nrt ? "Nationally Recognised" : "Non Accredited"}
             </span>
           </p>
